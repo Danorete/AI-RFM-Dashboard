@@ -1,10 +1,12 @@
 import pandas as pd
+from pathlib import Path
 
 # ============================================================
 # STEP 1: LOAD THE DATA
 # ============================================================
-# Update this path to match where your file is saved
-file_path = r"C:\Users\danor\OneDrive\Desktop\PyCharm_CIS3260\Project1\Data Analytics Project\AI Dashboard for Customer Analysis\online_retail_II.csv"
+# Paths are relative to this script's folder so it runs on any machine
+BASE_DIR = Path(__file__).resolve().parent
+file_path = BASE_DIR / "online_retail_II.csv"
 
 print("Loading data... this may take a moment due to file size.")
 df = pd.read_csv(file_path, encoding="latin-1")
@@ -142,7 +144,7 @@ print(f"Top 20% of customers drive {top_20_pct:.1f}% of total revenue")
 # ============================================================
 # STEP 7: EXPORT RESULTS
 # ============================================================
-output_path = r"C:\Users\danor\OneDrive\Desktop\PyCharm_CIS3260\Project1\Data Analytics Project\rfm_results.csv"
+output_path = BASE_DIR / "rfm_results.csv"
 rfm.to_csv(output_path, index=False)
 print(f"\nRFM results saved to: {output_path}")
 print("\nDone! Your analysis is complete.")
