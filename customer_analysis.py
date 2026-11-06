@@ -8,10 +8,15 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent
 file_path = BASE_DIR / "online_retail_II.csv"
 
+if not file_path.exists():
+    raise SystemExit(
+        f"Missing {file_path.name}. Download the Online Retail II dataset from "
+        "https://archive.ics.uci.edu/dataset/502/online+retail+ii and save it as "
+        f"{file_path.name} in this folder."
+    )
+
 print("Loading data... this may take a moment due to file size.")
 df = pd.read_csv(file_path, encoding="latin-1")
-print(f"Data loaded. Shape: {df.shape}")
-print(df.head())
 print(f"Data loaded. Shape: {df.shape}")
 print(df.head())
 
@@ -74,7 +79,7 @@ print(rfm.head(10))
 print(f"\nRFM Table Shape: {rfm.shape}")
 
 # ============================================================
-# STEP 5: SEGMENT CUSTOMERS INTO 5 GROUPS
+# STEP 5: SEGMENT CUSTOMERS INTO 10 GROUPS
 # ============================================================
 print("\nSegmenting customers...")
 
@@ -145,6 +150,7 @@ print(f"Top 20% of customers drive {top_20_pct:.1f}% of total revenue")
 # STEP 7: EXPORT RESULTS
 # ============================================================
 output_path = BASE_DIR / "rfm_results.csv"
+rfm["Customer ID"] = rfm["Customer ID"].astype(int)  # avoid 12346.0 style IDs
 rfm.to_csv(output_path, index=False)
 print(f"\nRFM results saved to: {output_path}")
 print("\nDone! Your analysis is complete.")

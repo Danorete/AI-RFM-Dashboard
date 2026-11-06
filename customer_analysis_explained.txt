@@ -116,7 +116,7 @@ an analyst is to make it usable. I did 5 things here:
 5. CREATE A TOTALPRICE COLUMN
    Code: df["TotalPrice"] = df["Quantity"] * df["Price"]
    This creates a brand new column by multiplying Quantity by Price.
-   For example, if someone bought 3 items at $5 each, TotalPrice = $15.
+   For example, if someone bought 3 items at £5 each, TotalPrice = £15.
    This is called a derived column. It did not exist in the original
    data, I calculated it.
 
@@ -149,7 +149,7 @@ FREQUENCY: How often does this customer buy?
    per customer -- meaning unique shopping trips, not individual items.
 
 MONETARY: How much money has this customer spent in total?
-   A customer who spent $5,000 is more valuable than one who spent $10.
+   A customer who spent £5,000 is more valuable than one who spent £10.
    Higher number = better.
    I used "sum" to add up all the TotalPrice values per customer.
 
@@ -232,20 +232,20 @@ how much they used to spend, and customers sitting in the middle land
 in "Needs Attention" or "About to Sleep."
 
 My results (verified against the current rfm_results.csv -- 5,878
-customers, $17,374,804.27 total revenue, $2,955.90 mean spend per
+customers, £17,374,804.27 total revenue, £2,955.90 mean spend per
 customer):
 
     Segment              Customers   Revenue Share   Avg Spend
-    Champions                1,324          68.9%    $9,045.73
-    Loyal Customers          1,206          15.8%    $2,269.93
-    Can't Lose Them             241           6.3%    $4,542.97
-    At Risk                     442           3.3%    $1,287.33
-    Hibernating                 638           2.1%    $567.25
-    Lost                      1,026           1.3%    $212.52
-    Potential Loyalists         341           1.1%    $538.44
-    Needs Attention              230          0.8%    $580.63
-    About to Sleep               211          0.3%    $238.92
-    New Customers                219          0.3%    $225.36
+    Champions                1,324          68.9%    £9,045.73
+    Loyal Customers          1,206          15.8%    £2,269.93
+    Can't Lose Them             241           6.3%    £4,542.97
+    At Risk                     442           3.3%    £1,287.33
+    Hibernating                 638           2.1%    £567.25
+    Lost                      1,026           1.3%    £212.52
+    Potential Loyalists         341           1.1%    £538.44
+    Needs Attention              230          0.8%    £580.63
+    About to Sleep               211          0.3%    £238.92
+    New Customers                219          0.3%    £225.36
 
 Champions and Loyal Customers together are 2,530 customers and 84.7%
 of revenue -- most of the business sitting in just two segments.

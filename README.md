@@ -10,13 +10,14 @@ automated business insights and marketing recommendations.
 
 ## Features
 - Pattern-based RFM segmentation into 10 behavioral segments across 5,878 customers
-- Interactive segment distribution charts
-- AI-generated business insights powered by Claude API
+- Customer count and revenue share charts per segment, plus a revenue concentration (Pareto) curve
+- Segment summary table with average spend, recency and orders
+- AI-generated business insights from Claude, based on the segment summary and cached to keep API usage low
 - Actionable marketing recommendations per segment
 
 ## Dataset & Cleaning
 
-Source: [UCI Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii), 1,067,371 transactions from a UK-based online retailer.
+Source: [UCI Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii), 1,067,371 transactions from a UK-based online retailer. Prices are in pounds sterling, so every monetary figure in this project is in £.
 
 Cleaning steps (`customer_analysis.py`):
 1. Drop rows with no `Customer ID`
@@ -40,19 +41,19 @@ Each metric is split into quintiles (`pd.qcut`, scored 1–5), with Recency reve
 
 | Segment | Customers | Revenue Share | Avg Spend |
 |---|---:|---:|---:|
-| Champions | 1,324 | 68.9% | $9,045.73 |
-| Loyal Customers | 1,206 | 15.8% | $2,269.93 |
-| Can't Lose Them | 241 | 6.3% | $4,542.97 |
-| At Risk | 442 | 3.3% | $1,287.33 |
-| Hibernating | 638 | 2.1% | $567.25 |
-| Lost | 1,026 | 1.3% | $212.52 |
-| Potential Loyalists | 341 | 1.1% | $538.44 |
-| Needs Attention | 230 | 0.8% | $580.63 |
-| About to Sleep | 211 | 0.3% | $238.92 |
-| New Customers | 219 | 0.3% | $225.36 |
-| **Total** | **5,878** | **100%** | **$2,955.90** |
+| Champions | 1,324 | 68.9% | £9,045.73 |
+| Loyal Customers | 1,206 | 15.8% | £2,269.93 |
+| Can't Lose Them | 241 | 6.3% | £4,542.97 |
+| At Risk | 442 | 3.3% | £1,287.33 |
+| Hibernating | 638 | 2.1% | £567.25 |
+| Lost | 1,026 | 1.3% | £212.52 |
+| Potential Loyalists | 341 | 1.1% | £538.44 |
+| Needs Attention | 230 | 0.8% | £580.63 |
+| About to Sleep | 211 | 0.3% | £238.92 |
+| New Customers | 219 | 0.3% | £225.36 |
+| **Total** | **5,878** | **100%** | **£2,955.90** |
 
-Total revenue across all 5,878 customers: $17,374,804.27.
+Total revenue across all 5,878 customers: £17,374,804.27.
 
 - The top 20% of customers (1,175 customers) drive **77.2%** of revenue.
 - Champions + Loyal Customers (2,530 customers) account for **84.7%** of revenue.
@@ -78,6 +79,16 @@ streamlit run ai_dashboard.py
 ```
 This reads the pre-computed `rfm_results.csv` already in this repo, so it runs as-is from a fresh clone.
 
+### Re-running the analysis (optional)
+Download the Online Retail II CSV from the UCI link above, save it as `online_retail_II.csv` in the project folder (it is git-ignored), then run:
+```
+python customer_analysis.py
+```
+This regenerates `rfm_results.csv`.
+
+### Deploying
+On Streamlit Community Cloud, add `ANTHROPIC_API_KEY` under the app's Secrets instead of using a `.env` file. Set a spend limit on the key. If the key is missing or the budget runs out, the app shows a short message and the rest of the dashboard keeps working.
+
 ## Regenerating rfm_results.csv (optional)
 
 `customer_analysis.py` re-runs the full RFM pipeline from the raw transaction data, but **the raw dataset is not included in this repo** (it's 95MB — too large to commit). It does not run out of the box from a fresh clone.
@@ -102,5 +113,5 @@ This overwrites `rfm_results.csv` in place, so only do this if you intend to reg
 - RFM looks backward — it describes who bought, not why, and can't prove a marketing offer will work.
 - Quintile thresholds move with the snapshot date; segments should be recomputed before any live campaign.
 - Monetary here is revenue, not profit — there's no margin, product, or channel data in this table.
-- The source dataset is from a UK retailer. Confirm currency before treating these figures as dollars elsewhere — the dashboard currently formats the average monetary value with a `$` sign.
-- The dashboard's AI summary is generated from segment counts only, not customer-level data — treat it as a drafting aid, not an analysis of individual customers.
+- The source dataset is from a UK retailer, so all monetary figures are in pounds sterling (£).
+- The dashboard's AI summary is generated from segment level aggregates (customers, revenue share, average recency, orders and spend), not customer-level data — treat it as a drafting aid, not an analysis of individual customers.
