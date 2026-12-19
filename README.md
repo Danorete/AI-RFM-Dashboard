@@ -1,12 +1,35 @@
 ## AI-RFM-Dashboard
 
-**[Live Demo](https://ore-rfm-dashboard.streamlit.app/)** | **[Decision Memo](RFM_Decision_Memo.md)** | Python · Streamlit · Claude API
+**[Live Demo](https://ore-rfm-dashboard.streamlit.app/)** | **[Full Project Story](PROJECT_STORY.md)** | **[Decision Memo](RFM_Decision_Memo.md)** | Python · Streamlit · Claude API
 
 ![Dashboard](rfm-dashboard.png)
 
 An AI-powered customer segmentation dashboard that combines RFM
 (Recency, Frequency, Monetary) analysis with Claude AI to generate
 automated business insights and marketing recommendations.
+
+## Project Versions
+
+This repo holds **one project in two versions**: Customer Purchase Behavior & RFM Segmentation.
+
+| Version | Folder | What it is |
+|---|---|---|
+| **v2 (current)** | repo root | Streamlit dashboard with 10 pattern-based segments, Claude AI insights, and a decision memo |
+| v1 (Mar 2026) | [`v1-original-analysis/`](v1-original-analysis/) | Original Python script: 5 segments based on the total RFM score |
+
+Both versions use the same dataset, cleaning steps and RFM scoring. v2 changed how customers are put into segments (see [why](v1-original-analysis/README.md#why-v2-replaced-it)) and added the dashboard and AI layer. v1 was first published as a separate repo, `Customer-Purchase-Behavior-Analysis`, which now points here.
+
+### What changed from v1 to v2
+
+v1 added the three RFM scores into one total (3 to 15) and cut it into 5 bands. That hid *which* score was high, so the labels sent marketing to the wrong people:
+
+- **200 "Loyal Customers" had actually stopped buying.** For example, customer 12346 spent £77,556 over 12 orders but hadn't bought in 326 days. v2 calls them "Can't Lose Them."
+- **415 "At Risk" customers had just bought.** They were new or small buyers who needed onboarding, not a win-back offer.
+- **"Lost" was undercounted:** 317 in v1 versus 1,026 in v2.
+
+v2 segments on two axes instead, Recency against the average of Frequency and Monetary, which gives 10 segments that each map to one action. The scores are identical in both versions; only the labels changed, and **3,033 of 5,878 customers (51.6%) moved to a different segment.**
+
+📖 **[Read the full project story](PROJECT_STORY.md)**: the problem, every v1 step, the issues found, the v2 redesign, the customer-by-customer comparison, the decision memo and a full timeline.
 
 ## Features
 - Pattern-based RFM segmentation into 10 behavioral segments across 5,878 customers
