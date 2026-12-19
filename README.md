@@ -21,13 +21,13 @@ Both versions use the same dataset, cleaning steps and RFM scoring. v2 changed h
 
 ### What changed from v1 to v2
 
-v1 added the three RFM scores into one total (3 to 15) and cut it into 5 bands. That hid *which* score was high, so the labels sent marketing to the wrong people:
+v1 added the three RFM scores into one total (3 to 15) and cut it into 5 bands. That hid *which* score was high, so a label could contradict its own name:
 
 - **200 "Loyal Customers" had actually stopped buying.** For example, customer 12346 spent £77,556 over 12 orders but hadn't bought in 326 days. v2 calls them "Can't Lose Them."
 - **415 "At Risk" customers had just bought.** They were new or small buyers who needed onboarding, not a win-back offer.
-- **"Lost" was undercounted:** 317 in v1 versus 1,026 in v2.
+- **"Lost" covered only the lowest possible score:** 317 customers in v1, versus 1,026 under v2's rule.
 
-v2 segments on two axes instead, Recency against the average of Frequency and Monetary, which gives 10 segments that each map to one action. The scores are identical in both versions; only the labels changed, and **3,033 of 5,878 customers (51.6%) moved to a different segment.**
+v2 segments on two axes instead, Recency against the average of Frequency and Monetary, which gives 10 segments that each map to one action. The scores are identical in both versions; only the labels changed, and **3,033 of 5,878 customers (51.6%) moved to a different segment.** The new labels match their definitions more closely, but relabeling is not a measured accuracy gain: no campaign has been run to test either version.
 
 📖 **[Read the full project story](PROJECT_STORY.md)**: the problem, every v1 step, the issues found, the v2 redesign, the customer-by-customer comparison, the decision memo and a full timeline.
 
@@ -63,21 +63,21 @@ Each metric is split into quintiles (`pd.qcut`, scored 1–5), with Recency reve
 
 | Segment | Customers | Revenue Share | Avg Spend |
 |---|---:|---:|---:|
-| Champions | 1,324 | 68.9% | $9,045.73 |
-| Loyal Customers | 1,206 | 15.8% | $2,269.93 |
-| Can't Lose Them | 241 | 6.3% | $4,542.97 |
-| At Risk | 442 | 3.3% | $1,287.33 |
-| Hibernating | 638 | 2.1% | $567.25 |
-| Lost | 1,026 | 1.3% | $212.52 |
-| Potential Loyalists | 341 | 1.1% | $538.44 |
-| Needs Attention | 230 | 0.8% | $580.63 |
-| About to Sleep | 211 | 0.3% | $238.92 |
-| New Customers | 219 | 0.3% | $225.36 |
-| **Total** | **5,878** | **100%** | **$2,955.90** |
+| Champions | 1,324 | 68.9% | £9,045.73 |
+| Loyal Customers | 1,206 | 15.8% | £2,269.93 |
+| Can't Lose Them | 241 | 6.3% | £4,542.97 |
+| At Risk | 442 | 3.3% | £1,287.33 |
+| Hibernating | 638 | 2.1% | £567.25 |
+| Lost | 1,026 | 1.3% | £212.52 |
+| Potential Loyalists | 341 | 1.1% | £538.44 |
+| Needs Attention | 230 | 0.8% | £580.63 |
+| About to Sleep | 211 | 0.3% | £238.92 |
+| New Customers | 219 | 0.3% | £225.36 |
+| **Total** | **5,878** | **100%** | **£2,955.90** |
 
-Total revenue across all 5,878 customers: $17,374,804.27.
+Total revenue across all 5,878 customers: £17,374,804.27.
 
-- The top 20% of customers (1,175 customers) drive **77.2%** of revenue.
+- The top 20% of customers (1,176 customers) drive **77.2%** of revenue.
 - Champions + Loyal Customers (2,530 customers) account for **84.7%** of revenue.
 
 See [RFM_Decision_Memo.md](RFM_Decision_Memo.md) for segment-by-segment recommendations and a test plan.
@@ -125,5 +125,5 @@ This overwrites `rfm_results.csv` in place, so only do this if you intend to reg
 - RFM looks backward — it describes who bought, not why, and can't prove a marketing offer will work.
 - Quintile thresholds move with the snapshot date; segments should be recomputed before any live campaign.
 - Monetary here is revenue, not profit — there's no margin, product, or channel data in this table.
-- The source dataset is from a UK retailer. Confirm currency before treating these figures as dollars elsewhere — the dashboard currently formats the average monetary value with a `$` sign.
+- The source dataset is from a UK retailer. All money figures are in pounds sterling (£), including the dashboard's average monetary value.
 - The dashboard's AI summary is generated from segment counts only, not customer-level data — treat it as a drafting aid, not an analysis of individual customers.
