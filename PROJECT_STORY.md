@@ -44,6 +44,8 @@ I used the [UCI Online Retail II dataset](https://archive.ics.uci.edu/dataset/50
 
 I was a junior in Computer Information Systems (Data Analytics concentration) at Georgia State University, building a portfolio project that proves real analytics skill. I started in PyCharm with Python and pandas; the project folder sat inside my CIS 3260 coursework folder.
 
+**Why I built it:** for my career goals as an analyst. I wanted hands-on experience with KPIs and customer segmentation, and an RFM project teaches both directly. It wasn't tied to my job as a Coca-Cola sales representative, but that job did get me paying close attention to numbers and metrics, like weekly revenue and which promotions customers responded to. Looking back, it probably shaped my interest more than I realized at the time.
+
 Three ideas shaped how I worked:
 
 1. **Understand the data before touching it.** I explored columns, data types and missing values first, then decided what to clean.
@@ -204,6 +206,8 @@ The app went live at [ore-rfm-dashboard.streamlit.app](https://ore-rfm-dashboard
 ## The problems in v1
 
 v1’s cleaning and scoring were sound. Its weakness was the last step: **adding R + F + M into one number throws away which of the three is high or low.** Very different customers end up with the same total, and the labels point marketing at the wrong people. Putting the results in front of business users on a dashboard made this impossible to ignore, because each label implies an action.
+
+**How I caught it:** I found the problem myself on August 17, in the middle of deploying the dashboard. I had just uploaded the v1 results and added the new bar chart. I flagged the segmentation issue, rewrote `assign_segment`, and committed the change myself. Then I ran the new logic past an AI agent to verify it. (Cursor co-authored that night's portfolio update, not the segmentation change.)
 
 ### Problem 1: big spenders who had stopped buying were called “Loyal”
 
@@ -448,3 +452,11 @@ The project ran about a year, from January 2026 to the repo merge (December 19, 
 - [ ] Send the AI richer inputs (average spend, recency and orders per segment) so its advice matches the memo.
 - [ ] Add a small pytest suite: segment counts sum to 5,878, revenue sums to £17,374,804.27, every customer gets exactly one segment.
 - [ ] Add the v1 versus v2 comparison table to the dashboard as its own page.
+
+## What the project led to
+
+This project helped me land my current role as a **Finance Analytics Intern at KaMin**, a role built around KPIs, segmentation and metrics. I haven't formally presented it, but I bring it up in interviews whenever segmentation or metrics come up.
+
+- **In the KaMin interview,** I used it in my "tell me about yourself" answer: the segmentation dashboard and the finding that the top 20% of customers drive 77.2% of revenue. I also talked about my Spotify listening dashboard and my Money Agent budgeting app.
+- **Feedback:** other recruiters and mentors didn't give much specific feedback on the project. The KaMin interview was the one conversation where it got real feedback.
+- **What I took from it:** the scope of this project, from cleaning a million rows to turning segments into a decision memo, gave me concrete examples of KPI and segmentation work to talk through in interviews.
