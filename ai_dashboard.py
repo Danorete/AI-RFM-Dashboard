@@ -71,4 +71,4 @@ col1.metric("Total Customers", len(df))
 if "Segment" in df.columns:
     col2.metric("Total Segments", df["Segment"].nunique())
 if "Monetary" in df.columns:
-    col3.metric("Avg Monetary Value", f"${df['Monetary'].mean():.2f}")
+    col3.metric("Avg Monetary Value", f"£{df['Monetary'].mean():,.2f}")
