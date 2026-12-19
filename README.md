@@ -8,6 +8,17 @@ An AI-powered customer segmentation dashboard that combines RFM
 (Recency, Frequency, Monetary) analysis with Claude AI to generate
 automated business insights and marketing recommendations.
 
+## Project Versions
+
+This repo holds **one project in two versions**: Customer Purchase Behavior & RFM Segmentation.
+
+| Version | Folder | What it is |
+|---|---|---|
+| **v2 (current)** | repo root | Streamlit dashboard with 10 pattern-based segments, Claude AI insights, and a decision memo |
+| v1 (Mar 2026) | [`v1-original-analysis/`](v1-original-analysis/) | Original Python script: 5 segments based on the total RFM score |
+
+Both versions use the same dataset, cleaning steps and RFM scoring. v2 changed how customers are put into segments (see [why](v1-original-analysis/README.md#why-v2-replaced-it)) and added the dashboard and AI layer. v1 was first published as a separate repo, `Customer-Purchase-Behavior-Analysis`, which now points here.
+
 ## Features
 - Pattern-based RFM segmentation into 10 behavioral segments across 5,878 customers
 - Interactive segment distribution charts
