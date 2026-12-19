@@ -24,7 +24,7 @@ This is the **first version** of the Customer Purchase Behavior & RFM Segmentati
 
 ## Why v2 replaced it
 
-Adding up R, F and M into one score hides *which* score is high. For example, customer 12346 spent $77,556 but hadn't bought anything in 326 days. Their total score of 12 put them in "Loyal Customers" in v1. In v2 the segments come from the pattern of Recency against Frequency and Monetary, so this customer correctly shows up as **"Can't Lose Them"**: a big spender who has stopped buying. v2 also adds a Streamlit dashboard, AI-generated insights from Claude, and a decision memo.
+Adding up R, F and M into one score hides *which* score is high. For example, customer 12346 spent £77,556 but hadn't bought anything in 326 days. Their total score of 12 put them in "Loyal Customers" in v1. In v2 the segments come from the pattern of Recency against Frequency and Monetary, so this customer correctly shows up as **"Can't Lose Them"**: a big spender who has stopped buying. v2 also adds a Streamlit dashboard, AI-generated insights from Claude, and a decision memo.
 
 ## Files
 
