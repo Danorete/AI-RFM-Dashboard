@@ -205,7 +205,7 @@ The app went live at [ore-rfm-dashboard.streamlit.app](https://ore-rfm-dashboard
 
 ## The problems in v1
 
-I first noticed a weakness in v1’s last step: **adding R + F + M into one number throws away which of the three is high or low.** Very different customers end up with the same total, and the labels point marketing at the wrong people. The cancellation and tie errors (see Correction) went unnoticed until December. Putting the results in front of business users on a dashboard made this impossible to ignore, because each label implies an action.
+I first noticed a weakness in v1’s last step: **adding R + F + M into one number throws away which of the three is high or low.** Very different customers end up with the same total, and the labels point marketing at the wrong people. Putting the results in front of business users on a dashboard made this impossible to ignore, because each label implies an action. (Two separate data errors, with cancellations and ties, went unnoticed until December. See Correction.)
 
 **How I caught it:** I found the problem myself on August 17, in the middle of deploying the dashboard. I had just uploaded the v1 results and added the new bar chart. I flagged the segmentation issue, rewrote `assign_segment`, and committed the change myself. Then I ran the new logic past an AI agent to verify it. (Cursor co-authored that night's portfolio update, not the segmentation change.)
 
