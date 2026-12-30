@@ -14,6 +14,12 @@ BASE_DIR = Path(__file__).resolve().parent
 RAW_FILE = BASE_DIR / "online_retail_II.csv"
 
 
+def load_raw():
+    if not RAW_FILE.exists():
+        raise SystemExit(f"{RAW_FILE.name} not found. See 'Rebuild the results' in README.md.")
+    return pd.read_csv(RAW_FILE, encoding="latin-1")
+
+
 # ============================================================
 # STEP 1: DATES
 # ============================================================
@@ -151,8 +157,7 @@ def run(raw):
 
 if __name__ == "__main__":
     print("Loading data... this may take a moment due to file size.")
-    raw = pd.read_csv(RAW_FILE, encoding="latin-1")
-    rfm, audit = run(raw)
+    rfm, audit = run(load_raw())
     count, revenue_share = top_customer_share(rfm)
 
     print(audit.to_string(index=False))

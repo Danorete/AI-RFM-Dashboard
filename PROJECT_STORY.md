@@ -172,12 +172,11 @@ I separated the work into two layers on purpose:
 1. **The analysis layer** (`customer_analysis.py`) does the heavy cleaning and scoring once and writes `rfm_results.csv`.
 2. **The app layer** (`ai_dashboard.py`) only reads that CSV. It never reprocesses 1 million rows, so it loads fast and the scoring logic stays testable on its own.
 
-The app has four parts:
+The app has three parts. It first also showed the first 20 customer rows and a chart of customer counts; a December 30, 2026 update removed the rows and replaced the chart.
 
-1. **RFM Segment Overview:** the first 20 customer rows, cached with `@st.cache_data` so the file loads once.
-2. **Segment Distribution:** a bar chart of customers per segment.
-3. **AI-Generated Insights:** a “Generate Insights with Claude” button. It sends the segment counts to the Claude API with a prompt that casts Claude as a senior data analyst. For each segment, the prompt asks what it means for the business, its risk level (churn risk or growth potential), specific marketing recommendations and a priority level, kept concise and actionable. The answer is capped at 1,000 tokens and shown as formatted text.
-4. **Key Metrics:** total customers, number of segments and average monetary value.
+1. **Customers vs Revenue by Segment:** a bar chart comparing each segment’s share of customers with its share of net revenue.
+2. **AI-Generated Insights:** a “Generate Insights with Claude” button. It sends the segment counts to the Claude API with a prompt that casts Claude as a senior data analyst. For each segment, the prompt asks what it means for the business, its risk level (churn risk or growth potential), specific marketing recommendations and a priority level, kept concise and actionable. The answer is capped at 1,000 tokens and shown as formatted text. Without an API key, the app shows a short message instead of the button.
+3. **Key Metrics:** total customers, number of segments and average monetary value.
 
 **A design choice I kept deliberately:** Claude sees only segment counts, never customer-level rows. That protects customer data and keeps the API call small and cheap. It also means the AI text is a drafting aid, not an analysis of individuals; the segment rules decide who lands where.
 
@@ -326,7 +325,7 @@ v2 produced 10 segments. Two of them, Champions and Loyal Customers, hold 2,449 
 
 The labels now line up with recency. Every “active” segment averages under 75 days since the last purchase, and every “lapsed” one averages over 340 days. Compare v1’s rule, where “Needs Attention” averages 346 days.
 
-Relabeling is not the same as improving accuracy. No campaign has been run, so neither version’s labels have been checked against what customers did next; the proposed 60-day holdout test would be the first real measure.
+Relabeling is not the same as improving accuracy. No campaign has been run. I did check both versions against what customers did next in the data ([results](validation/README.md)): the segments line up with later buying, but v2’s 10 segments were not clearly better than v1’s 5 at ranking who would buy again. v2’s advantage is that each label points to an action. The proposed 60-day holdout test would be the first real measure of whether those actions work.
 
 ### Where v1’s customers went
 
@@ -363,10 +362,10 @@ I first wrote the memo from the August 18, 2026 export, synced on October 24, an
 
 ### Recommendations, in priority order
 
-1. **Win back Can’t Lose Them first** (219 customers, £868,462.88 past spend). They averaged 9.16 orders and £3,965.58 each, but last bought about 341 days ago. Give them personal outreach and the strongest offer, not a generic email blast.
+1. **Win back Can’t Lose Them first** (219 customers, £868,462.88 past spend). They averaged 9.16 orders and £3,965.58 each, but last bought about 341 days ago. Give them personal outreach first, starting with the 10 customers who hold 33% of the group’s past spend.
 2. **Re-engage At Risk** (423 customers, £539,603.58 past spend). Lower value (£1,275.66 average) and a similar gap (about 364 days). Use a reminder plus a modest incentive, and test discount versus no discount to learn whether the incentive actually causes the return.
 3. **Protect Champions and Loyal Customers** (2,449 customers, 85.0% of revenue). Don’t discount them by default; they already buy. Give early access, reliable availability and good service, and watch repeat-purchase rate and churn. A drop here matters more than gains anywhere else.
-4. **Grow Potential Loyalists (338) and onboard New Customers (245).** Both bought about 26 to 28 days ago but have only 1 to 2 orders. The goal is the second purchase: complementary product suggestions for Potential Loyalists, a simple onboarding offer for New Customers. Measure second-order rate within 60 days.
+4. **Grow Potential Loyalists (338) and onboard New Customers (245).** Both bought about 26 to 28 days ago. 310 of the 338 Potential Loyalists already have two or more orders, so their goal is the next order and a regular habit. 205 of the 245 New Customers have ordered once, so their goal is the second order. (The first memo wrongly gave both groups the goal of a second purchase.)
 5. **Spend lightly on Hibernating and Lost** (1,690 customers, about £591,302 past spend). Low average spend (£606.56 and £223.36) and over a year since the last purchase. Low-cost reactivation only.
 6. **Light touch for Needs Attention and About to Sleep** (473 customers). About 106 to 110 days since the last purchase. Product recommendations and a reminder are enough.
 
@@ -377,6 +376,8 @@ Nothing rolls out to everyone at once. For each offer, hold out a control group 
 - **Primary metric:** return-purchase rate.
 - **Secondary metric:** revenue per targeted customer.
 
+The groups are small. With about 110 Can’t Lose Them customers per half, the test can reliably detect only a lift of about 17 percentage points.
+
 Any lift claimed before a test runs is an assumption, not a result. I wrote that into the memo so no one would present a projection as a finding.
 
 ### Caveats I documented
@@ -384,6 +385,7 @@ Any lift claimed before a test runs is an assumption, not a result. I wrote that
 - RFM looks backward. It shows who bought, not why, and can’t prove an offer will work.
 - Quintile thresholds move with the snapshot date, so segments must be recomputed before any live campaign.
 - Monetary is revenue net of cancellations, not profit. There is no margin, product or channel data, so the table can’t judge profitability by segment.
+- Many of the retailer’s customers are wholesalers, and the data doesn’t mark which ones. “Loyal” may mean a shop restocking.
 - The retailer is in the UK. Confirm the currency before labeling figures as dollars.
 - The dashboard’s AI summary sees only segment counts. Treat it as a drafting aid; the segment rules decide who lands where.
 
@@ -441,6 +443,7 @@ The project ran about a year, from January 2026 to the correction (December 30, 
 
 | Date (2026) | Where | What happened |
 | --- | --- | --- |
+| Dec 30 | Dashboard repo | **Follow-up:** memo advice and download steps fixed, segments checked against later buying, dashboard chart replaced, tests run on GitHub |
 | Dec 30 | Dashboard repo | **Correction:** cancellations netted against spend, tied customers scored the same, tests added, every figure recalculated |
 | Dec 19 | Both repos | Merged into one project: v1 moved to `v1-original-analysis/`, the old repo turned into a pointer; draft PRs opened |
 | Dec 15 | Portfolio | Units (line items, not transactions) and currency (£) corrected; tool claims not backed by the repo removed |
