@@ -1,3 +1,5 @@
+# ARCHIVED FIRST VERSION, KEPT UNCHANGED. Known errors: cancelled orders still count as
+# revenue, and tied customers can score differently. Use ../customer_analysis.py instead.
 import pandas as pd
 from pathlib import Path
 

@@ -1,109 +1,104 @@
-import pandas as pd
+"""RFM pipeline for the UCI Online Retail II dataset.
+
+Reads online_retail_II.csv, nets cancellations against each customer's spend,
+scores Recency, Frequency and Monetary value from 1 to 5, and assigns 10 segments.
+Writes rfm_results.csv (one row per customer) and cleaning_audit.csv (what was
+removed at each step, in rows and pounds).
+"""
 from pathlib import Path
 
-# ============================================================
-# STEP 1: LOAD THE DATA
-# ============================================================
-# Paths are relative to this script's folder so it runs on any machine
+import numpy as np
+import pandas as pd
+
 BASE_DIR = Path(__file__).resolve().parent
-file_path = BASE_DIR / "online_retail_II.csv"
+RAW_FILE = BASE_DIR / "online_retail_II.csv"
 
-print("Loading data... this may take a moment due to file size.")
-df = pd.read_csv(file_path, encoding="latin-1")
-print(f"Data loaded. Shape: {df.shape}")
-print(df.head())
-print(f"Data loaded. Shape: {df.shape}")
-print(df.head())
 
 # ============================================================
-# STEP 2: EXPLORE THE DATA
+# STEP 1: DATES
 # ============================================================
-print("\n--- Column Names ---")
-print(df.columns.tolist())
+def parse_dates(dates):
+    """Read year-first dates. Unreadable dates become NaT; 03/04/2011 style dates stop the run."""
+    text = dates.astype("string").str.strip()
+    if text.str.match(r"^\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}").any():
+        raise ValueError(
+            "InvoiceDate has dates like 03/04/2011, which could be 3 April or March 4. "
+            "Convert the column to YYYY-MM-DD first."
+        )
+    return pd.to_datetime(text, errors="coerce", format="ISO8601")
 
-print("\n--- Data Types ---")
-print(df.dtypes)
-
-print("\n--- Missing Values ---")
-print(df.isnull().sum())
-
-# ============================================================
-# STEP 3: CLEAN THE DATA
-# ============================================================
-print("\nCleaning data...")
-
-# Drop rows where Customer ID is missing
-df = df.dropna(subset=["Customer ID"])
-
-# Remove duplicate rows
-df = df.drop_duplicates()
-
-# Remove canceled orders (Invoice numbers that start with 'C')
-df = df[~df["Invoice"].astype(str).str.startswith("C")]
-
-# Remove rows with negative or zero quantity and price
-df = df[df["Quantity"] > 0]
-df = df[df["Price"] > 0]
-
-# Create a TotalPrice column
-df["TotalPrice"] = df["Quantity"] * df["Price"]
-
-# Convert InvoiceDate to datetime
-df["InvoiceDate"] = pd.to_datetime(df["InvoiceDate"])
-
-print(f"Data cleaned. Shape after cleaning: {df.shape}")
-print(f"Unique customers: {df['Customer ID'].nunique()}")
-print(f"Total transactions: {df['Invoice'].nunique()}")
 
 # ============================================================
-# STEP 4: BUILD RFM TABLE
+# STEP 2: CLEAN THE DATA
 # ============================================================
-print("\nBuilding RFM table...")
+def clean(raw):
+    """Return usable line items (purchases and cancellations) and an audit of every removal."""
+    df = raw.copy()
+    df["TotalPrice"] = df["Quantity"] * df["Price"]
+    audit = [("Raw rows", len(df), df["TotalPrice"].sum())]
 
-# Set reference date as one day after the last transaction
-reference_date = df["InvoiceDate"].max() + pd.Timedelta(days=1)
+    def drop(mask, reason):
+        nonlocal df
+        audit.append((reason, -int(mask.sum()), -df.loc[mask, "TotalPrice"].sum()))
+        df = df[~mask]
 
-rfm = df.groupby("Customer ID").agg(
-    Recency   = ("InvoiceDate", lambda x: (reference_date - x.max()).days),
-    Frequency = ("Invoice", "nunique"),
-    Monetary  = ("TotalPrice", "sum")
-).reset_index()
+    drop(df["Customer ID"].isna(), "No Customer ID")
+    drop(df.duplicated(), "Exact duplicate row")
+    df = df.assign(InvoiceDate=parse_dates(df["InvoiceDate"]))
+    drop(df["InvoiceDate"].isna(), "Unreadable date")
+    # A price of zero or less is an adjustment. A zero quantity moves nothing.
+    drop(df["Price"].isna() | (df["Price"] <= 0) | df["Quantity"].isna() | (df["Quantity"] == 0),
+         "Price not above zero, or no quantity")
+    # Negative quantities stay. They are cancellations and must offset the original sale.
+    return df, audit
 
-print("\n--- RFM Table Sample ---")
-print(rfm.head(10))
-print(f"\nRFM Table Shape: {rfm.shape}")
 
 # ============================================================
-# STEP 5: SEGMENT CUSTOMERS INTO 5 GROUPS
+# STEP 3: BUILD THE RFM TABLE
 # ============================================================
-print("\nSegmenting customers...")
+def build_rfm(df, audit):
+    """One row per customer. Spend is net of cancellations; orders and dates come from purchase rows only.
 
-# Score each RFM metric 1-5 (5 = best)
-# For Recency: lower days = better, so we reverse the ranking
-rfm["Recency"] = pd.to_numeric(rfm["Recency"])
-rfm["Frequency"] = pd.to_numeric(rfm["Frequency"])
-rfm["Monetary"] = pd.to_numeric(rfm["Monetary"])
+    A purchase that was later cancelled still counts as an order, because the data does not link the two rows.
+    """
+    purchases = df[df["Quantity"] > 0]
+    # Reference date: one day after the last purchase in the data
+    reference_date = purchases["InvoiceDate"].max() + pd.Timedelta(days=1)
 
-rfm["R_Score"] = pd.qcut(rfm["Recency"], q=5, labels=[5, 4, 3, 2, 1], duplicates="drop")
-rfm["F_Score"] = pd.qcut(rfm["Frequency"].rank(method="first"), q=5, labels=[1, 2, 3, 4, 5], duplicates="drop")
-rfm["M_Score"] = pd.qcut(rfm["Monetary"].rank(method="first"), q=5, labels=[1, 2, 3, 4, 5], duplicates="drop")
+    rfm = purchases.groupby("Customer ID").agg(
+        LastPurchase=("InvoiceDate", "max"),
+        Frequency=("Invoice", "nunique"),
+    )
+    rfm["Recency"] = (reference_date - rfm["LastPurchase"]).dt.days
+    rfm["Monetary"] = df.groupby("Customer ID")["TotalPrice"].sum().round(2)
 
-# Combine scores into overall RFM score
-rfm["RFM_Score"] = (
-    rfm["R_Score"].astype(int) +
-    rfm["F_Score"].astype(int) +
-    rfm["M_Score"].astype(int)
-)
+    # Customers who cancelled everything they bought have no value to score
+    rfm = rfm[rfm["Monetary"] > 0]
+    gone = ~df["Customer ID"].isin(rfm.index)
+    audit.append(("Customer with no net spend", -int(gone.sum()), -df.loc[gone, "TotalPrice"].sum()))
+    audit.append(("Usable rows", int((~gone).sum()), df.loc[~gone, "TotalPrice"].sum()))
+    return rfm.reset_index()[["Customer ID", "Recency", "Frequency", "Monetary"]]
 
-# Assign segment labels based on the R vs FM pattern
+
+# ============================================================
+# STEP 4: SCORE AND SEGMENT
+# ============================================================
+def score(values):
+    """Score 1 to 5 by percentile rank. Customers with the same value always get the same score."""
+    percentile = values.rank(method="average") / len(values)
+    return np.ceil((percentile * 5).round(9)).clip(1, 5).astype(int)
+
+
 def assign_segment(row):
-    r = int(row["R_Score"])
-    fm = (int(row["F_Score"]) + int(row["M_Score"])) / 2
+    """Recency score (R) against the average of the Frequency and Monetary scores (FM)."""
+    r = row["R_Score"]
+    fm = (row["F_Score"] + row["M_Score"]) / 2
+    repeat_buyer = row["Frequency"] > 1
 
-    # Active and valuable
-    if r >= 4 and fm >= 4:
+    # Active and valuable. One order is not loyalty, however large it was.
+    if r >= 4 and fm >= 4 and repeat_buyer:
         return "Champions"
-    if r >= 3 and fm >= 3:
+    if r >= 3 and fm >= 3 and repeat_buyer:
         return "Loyal Customers"
     if r >= 4 and fm >= 2:
         return "Potential Loyalists"
@@ -125,26 +120,47 @@ def assign_segment(row):
         return "Hibernating"
     return "Lost"
 
-rfm["Segment"] = rfm.apply(assign_segment, axis=1)
 
-print("\n--- Segment Distribution ---")
-print(rfm["Segment"].value_counts())
+def add_scores(rfm):
+    rfm = rfm.copy()
+    rfm["R_Score"] = score(-rfm["Recency"])  # fewer days since purchase is better
+    rfm["F_Score"] = score(rfm["Frequency"])
+    rfm["M_Score"] = score(rfm["Monetary"])
+    rfm["RFM_Score"] = rfm["R_Score"] + rfm["F_Score"] + rfm["M_Score"]
+    rfm["Segment"] = rfm.apply(assign_segment, axis=1)
+    return rfm
 
-# ============================================================
-# STEP 6: KEY INSIGHT - TOP 20% OF CUSTOMERS
-# ============================================================
-total_revenue = rfm["Monetary"].sum()
-top_20_cutoff = rfm["Monetary"].quantile(0.80)
-top_20_revenue = rfm[rfm["Monetary"] >= top_20_cutoff]["Monetary"].sum()
-top_20_pct = (top_20_revenue / total_revenue) * 100
-
-print(f"\n--- Key Insight ---")
-print(f"Top 20% of customers drive {top_20_pct:.1f}% of total revenue")
 
 # ============================================================
-# STEP 7: EXPORT RESULTS
+# STEP 5: KEY INSIGHT
 # ============================================================
-output_path = BASE_DIR / "rfm_results.csv"
-rfm.to_csv(output_path, index=False)
-print(f"\nRFM results saved to: {output_path}")
-print("\nDone! Your analysis is complete.")
+def top_customer_share(rfm, share=0.20):
+    """Number of customers in the top share by spend, and the revenue share they hold."""
+    count = int(np.ceil(len(rfm) * share))
+    top = rfm["Monetary"].sort_values(ascending=False).head(count)
+    return count, top.sum() / rfm["Monetary"].sum()
+
+
+def run(raw):
+    df, audit = clean(raw)
+    rfm = add_scores(build_rfm(df, audit))
+    audit = pd.DataFrame(audit, columns=["Step", "Rows", "Amount"]).round(2)
+    audit["Amount"] += 0.0  # shows -0.0 as 0.0
+    return rfm, audit
+
+
+if __name__ == "__main__":
+    print("Loading data... this may take a moment due to file size.")
+    raw = pd.read_csv(RAW_FILE, encoding="latin-1")
+    rfm, audit = run(raw)
+    count, revenue_share = top_customer_share(rfm)
+
+    print(audit.to_string(index=False))
+    print(f"\nCustomers: {len(rfm):,}")
+    print(f"Net revenue: £{rfm['Monetary'].sum():,.2f}")
+    print(f"Top 20% ({count:,} customers) hold {revenue_share:.1%} of net revenue")
+    print(f"\n{rfm['Segment'].value_counts()}")
+
+    rfm.to_csv(BASE_DIR / "rfm_results.csv", index=False)
+    audit.to_csv(BASE_DIR / "cleaning_audit.csv", index=False)
+    print("\nSaved rfm_results.csv and cleaning_audit.csv")

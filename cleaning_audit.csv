@@ -1,0 +1,8 @@
+Step,Rows,Amount
+Raw rows,1067371,19287250.57
+No Customer ID,-243007,-2638958.18
+Exact duplicate row,-26479,-358301.1
+Unreadable date,0,0.0
+"Price not above zero, or no quantity",-70,0.0
+Customer with no net spend,-945,92636.75
+Usable rows,796870,16382628.04
