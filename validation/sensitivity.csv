@@ -1,0 +1,6 @@
+Choice,Customers,Net revenue,Top 20% share,Labels changed
+Published method,5837,16382628.02,0.7661,0
+"Leave out postage, discounts and adjustments",5832,16361570.13,0.7671,63
+Keep exact duplicate rows,5837,16742430.6,0.7663,66
+Leave out unmatched cancellations,5846,16519129.56,0.7669,17
+Remove sales that were fully reversed,5836,16365756.78,0.7659,21

@@ -1,0 +1,61 @@
+Date,Version,Group,Customers,Bought within 60 days,Bought within 90 days
+2010-12-01,v1 (5 bands),At Risk,1056,0.179,0.232
+2010-12-01,v1 (5 bands),Champions,878,0.6128,0.7107
+2010-12-01,v1 (5 bands),Lost,329,0.0304,0.0486
+2010-12-01,v1 (5 bands),Loyal Customers,1029,0.2974,0.3887
+2010-12-01,v1 (5 bands),Needs Attention,940,0.0904,0.1287
+2010-12-01,v2 (10 segments),About to Sleep,206,0.1408,0.1845
+2010-12-01,v2 (10 segments),At Risk,365,0.1808,0.2356
+2010-12-01,v2 (10 segments),Can't Lose Them,237,0.3333,0.4219
+2010-12-01,v2 (10 segments),Champions,873,0.5934,0.693
+2010-12-01,v2 (10 segments),Hibernating,334,0.0988,0.1587
+2010-12-01,v2 (10 segments),Lost,747,0.0415,0.0683
+2010-12-01,v2 (10 segments),Loyal Customers,888,0.2973,0.3863
+2010-12-01,v2 (10 segments),Needs Attention,146,0.1644,0.2055
+2010-12-01,v2 (10 segments),New Customers,237,0.1561,0.1983
+2010-12-01,v2 (10 segments),Potential Loyalists,199,0.2362,0.2663
+2011-03-01,v1 (5 bands),At Risk,1125,0.1582,0.2258
+2011-03-01,v1 (5 bands),Champions,972,0.6307,0.7572
+2011-03-01,v1 (5 bands),Lost,356,0.0843,0.1039
+2011-03-01,v1 (5 bands),Loyal Customers,1040,0.3,0.3923
+2011-03-01,v1 (5 bands),Needs Attention,1009,0.106,0.1487
+2011-03-01,v2 (10 segments),About to Sleep,233,0.103,0.1416
+2011-03-01,v2 (10 segments),At Risk,405,0.1753,0.2469
+2011-03-01,v2 (10 segments),Can't Lose Them,223,0.2601,0.3318
+2011-03-01,v2 (10 segments),Champions,1046,0.5985,0.7199
+2011-03-01,v2 (10 segments),Hibernating,357,0.1036,0.1485
+2011-03-01,v2 (10 segments),Lost,814,0.0885,0.1216
+2011-03-01,v2 (10 segments),Loyal Customers,874,0.2952,0.3902
+2011-03-01,v2 (10 segments),Needs Attention,166,0.1205,0.1867
+2011-03-01,v2 (10 segments),New Customers,209,0.177,0.2488
+2011-03-01,v2 (10 segments),Potential Loyalists,175,0.2114,0.28
+2011-06-01,v1 (5 bands),At Risk,1130,0.1973,0.246
+2011-06-01,v1 (5 bands),Champions,1104,0.6214,0.7264
+2011-06-01,v1 (5 bands),Lost,378,0.0238,0.0344
+2011-06-01,v1 (5 bands),Loyal Customers,1020,0.3186,0.3814
+2011-06-01,v1 (5 bands),Needs Attention,1266,0.0877,0.109
+2011-06-01,v2 (10 segments),About to Sleep,230,0.1174,0.1304
+2011-06-01,v2 (10 segments),At Risk,318,0.1604,0.1918
+2011-06-01,v2 (10 segments),Can't Lose Them,202,0.1683,0.2129
+2011-06-01,v2 (10 segments),Champions,1151,0.6134,0.7133
+2011-06-01,v2 (10 segments),Hibernating,484,0.1095,0.1488
+2011-06-01,v2 (10 segments),Lost,963,0.0447,0.0644
+2011-06-01,v2 (10 segments),Loyal Customers,845,0.3302,0.4036
+2011-06-01,v2 (10 segments),Needs Attention,188,0.1543,0.1755
+2011-06-01,v2 (10 segments),New Customers,264,0.25,0.2917
+2011-06-01,v2 (10 segments),Potential Loyalists,253,0.2609,0.3162
+2011-09-01,v1 (5 bands),At Risk,1187,0.2519,0.3555
+2011-09-01,v1 (5 bands),Champions,1147,0.6861,0.8047
+2011-09-01,v1 (5 bands),Lost,394,0.0355,0.0736
+2011-09-01,v1 (5 bands),Loyal Customers,1151,0.3892,0.5135
+2011-09-01,v1 (5 bands),Needs Attention,1333,0.1208,0.2041
+2011-09-01,v2 (10 segments),About to Sleep,265,0.1358,0.2113
+2011-09-01,v2 (10 segments),At Risk,337,0.1988,0.2938
+2011-09-01,v2 (10 segments),Can't Lose Them,236,0.25,0.339
+2011-09-01,v2 (10 segments),Champions,1238,0.6729,0.7956
+2011-09-01,v2 (10 segments),Hibernating,497,0.1489,0.2475
+2011-09-01,v2 (10 segments),Lost,1013,0.0701,0.1343
+2011-09-01,v2 (10 segments),Loyal Customers,909,0.3872,0.505
+2011-09-01,v2 (10 segments),Needs Attention,218,0.2202,0.3165
+2011-09-01,v2 (10 segments),New Customers,239,0.3305,0.4477
+2011-09-01,v2 (10 segments),Potential Loyalists,260,0.3462,0.4731

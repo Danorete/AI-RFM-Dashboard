@@ -1,0 +1,4 @@
+# Everything needed to run the tests and rebuild the results from the raw data
+-r requirements.txt
+pytest==9.2.0
+openpyxl==3.1.5
