@@ -420,7 +420,7 @@ While planning a reusable version of this analysis, I had an AI coding assistant
 
 **2. Tied customers could get different scores.** Ranking with `method="first"` split identical customers by row order. `pd.qcut` could also crash on data with many ties in Recency.
 
-**The fix.** Cancellation lines now stay in the data and reduce the customer’s spend, but never count as an order or a visit. Customers with no net spend are not scored. Tied customers share a score.
+**The fix.** Cancellation rows now stay in the data. A cancellation row lowers spend but is never counted as an order or a purchase date. The original sale it cancels still counts toward Frequency, and toward Recency if it is the customer’s latest purchase, because the data does not link the two rows. Customers with no net spend are not scored at all. Tied customers share a score.
 
 **A separate methodology change.** I also added a rule that was not part of the original published method: one-time buyers can’t be labeled Champions or Loyal Customers, because one large order isn’t loyalty. This was a choice, not an error fix. It changes the label of 3 customers in the corrected data.
 
@@ -463,7 +463,7 @@ The project ran about a year, from January 2026 to the correction (December 30, 
 - **Revenue, not profit.** Without cost data, a high-spend customer isn’t necessarily a profitable one.
 - **No proof of impact yet.** The memo’s offers are hypotheses until a 60-day holdout test runs.
 - **The AI summary sees only counts.** It can’t see averages or recency, so its advice is generic compared with the memo.
-- **Cancelled orders still count as orders.** The data doesn’t link a cancellation to the order it cancels, so a fully cancelled order adds no spend but still counts toward Frequency and Recency.
+- **Cancelled orders still count as orders.** A cancellation row lowers spend but is never counted as an order or a purchase date. The original sale it cancels still counts toward Frequency, and toward Recency if it is the customer’s latest purchase, because the data does not link the two rows. Customers with no net spend are not scored at all.
 
 ### What I learned
 

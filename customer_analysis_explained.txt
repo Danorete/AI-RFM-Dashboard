@@ -138,9 +138,12 @@ Code:
     rfm["Recency"] = (reference_date - rfm["LastPurchase"]).dt.days
     rfm["Monetary"] = df.groupby("Customer ID")["TotalPrice"].sum().round(2)
 
-Recency and Frequency use purchases only, because cancelling an order
-is not shopping. Monetary uses purchases AND cancellations, so it is
-the net amount the customer spent.
+Recency and Frequency use purchase rows only, so a cancellation row is
+never counted as an order or a purchase date. The original sale it
+cancels still counts toward Frequency, and toward Recency if it is the
+customer's latest purchase, because the data does not link the two rows.
+Monetary uses purchases AND cancellations, so it is the net amount the
+customer spent.
 
 RFM stands for Recency, Frequency, and Monetary. It is a framework
 used to measure how valuable each customer is based on three questions:

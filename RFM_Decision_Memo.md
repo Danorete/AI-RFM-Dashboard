@@ -2,7 +2,7 @@
 
 **Source file:** `rfm_results.csv` in this folder (5,837 customers), regenerated December 30, 2026 after correcting how cancellations and tied scores are handled. The dashboard reads the same file.
 
-**Dataset:** Online Retail II, cleaned from 1,067,371 rows to 796,870 usable rows (779,002 purchase lines and 17,868 cancellation lines). Recency is measured against one day after the last purchase in the dataset. Frequency is distinct purchase invoices per customer. Monetary is purchases minus cancellations.
+**Dataset:** Online Retail II, cleaned from 1,067,371 rows to 796,870 usable rows (779,002 purchase lines and 17,868 cancellation lines). Recency is measured against one day after the last purchase in the dataset. Frequency is distinct purchase invoices per customer, including any that were later cancelled. Monetary is purchases minus cancellations.
 
 ## Bottom line
 
@@ -61,7 +61,7 @@ For each offer above, hold out a control group from the same segment, run for 60
 - RFM looks backward. It describes who bought, not why, and it cannot prove an offer will work.
 - Segments come from quintile scores, so the thresholds move with the snapshot date. Recompute before any real campaign.
 - Monetary here is revenue net of cancellations, not profit. There is no margin, product, or channel data in this table, so do not use it to judge profitability by segment.
-- The data does not link a cancellation to its original order. A fully cancelled order adds no spend but still counts toward Frequency and Recency.
+- **How cancelled orders count.** A cancellation row lowers spend but is never counted as an order or a purchase date. The original sale it cancels still counts toward Frequency, and toward Recency if it is the customer's latest purchase, because the data does not link the two rows. Customers with no net spend are not scored at all.
 - 1,294 cancellation lines (£127,438.43) have no purchase of the same item by the same customer in this data. They still reduce that customer's spend. Most of that amount is manual adjustments and other non-product entries.
 - Non-product lines such as postage, discounts and manual adjustments are included in net revenue. Together they add £38,613.41, about 0.2% of the total.
 - 243,007 raw rows have no Customer ID and are not in this analysis.

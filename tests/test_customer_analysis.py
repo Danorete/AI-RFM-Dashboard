@@ -35,6 +35,15 @@ def test_cancellation_is_netted_and_does_not_count_as_a_purchase():
     assert rfm.loc[1, "Recency"] == 5  # from the 6 Jan purchase, not the 10 Jan cancellation
 
 
+def test_fully_cancelled_order_still_counts_toward_frequency_and_recency():
+    # Known limitation: the cancellation row is not an order, but the sale it cancels still is.
+    rfm, _ = results([(1, "1", "2011-01-02 10:00:00", 2, 5.0), (1, "2", "2011-01-08 10:00:00", 10, 5.0),
+                      (1, "C3", "2011-01-09 10:00:00", -10, 5.0)])
+    assert rfm.loc[1, "Monetary"] == 10  # only order 1 is left
+    assert rfm.loc[1, "Frequency"] == 2  # orders 1 and 2, but not C3
+    assert rfm.loc[1, "Recency"] == 3  # from order 2 on 8 Jan, not order 1 on 2 Jan or C3 on 9 Jan
+
+
 def test_customer_12346_order_cancelled_minutes_later_is_not_a_big_spender():
     # Two real rows from the public dataset: 74,215 units bought, then cancelled 16 minutes later.
     rfm, audit = results([(12346, "541431", "2011-01-18 10:01:00", 74215, 1.04),

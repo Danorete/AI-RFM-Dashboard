@@ -71,7 +71,7 @@ The usable rows are 779,002 purchase lines (£17,053,145.04) and 17,868 cancella
 
 Each customer is scored on three dimensions from the cleaned transactions:
 - **Recency:** days since their last purchase (reference date = one day after the dataset's last purchase)
-- **Frequency:** number of distinct purchase invoices
+- **Frequency:** number of distinct purchase invoices, including any that were later cancelled (see [Caveats](#caveats))
 - **Monetary:** purchases minus cancellations
 
 Each metric is scored 1 to 5 by percentile rank, with Recency reversed so a more recent purchase scores higher. Customers with the same value always get the same score. `RFM_Score` is the sum of the three. Segments are assigned from the Recency score (R) together with the average of the Frequency and Monetary scores (FM), not from `RFM_Score` alone. That separates a lapsed big spender ("Can't Lose Them") from a brand-new customer with one small purchase ("New Customers"). A customer with only one order can't be a Champion or Loyal Customer. See `customer_analysis_explained.txt` for a full walkthrough.
@@ -151,7 +151,7 @@ The tests cover cancellations, ties, duplicates, bad dates, every segment rule, 
 - RFM looks backward — it describes who bought, not why, and can't prove a marketing offer will work.
 - Quintile thresholds move with the snapshot date; segments should be recomputed before any live campaign.
 - Monetary here is revenue net of cancellations, not profit. There's no margin, product, or channel data in this table.
-- The dataset doesn't link a cancellation to the order it cancels. A fully cancelled order therefore adds no spend, but still counts toward that customer's Frequency and Recency.
+- **How cancelled orders count.** A cancellation row lowers spend but is never counted as an order or a purchase date. The original sale it cancels still counts toward Frequency, and toward Recency if it is the customer's latest purchase, because the data does not link the two rows. Customers with no net spend are not scored at all.
 - 1,294 cancellation lines (£127,438.43) have no purchase of the same item by the same customer in this data. They still reduce that customer's spend. Most of that amount is manual adjustments and other non-product entries.
 - Non-product lines such as postage, discounts and manual adjustments are included in net revenue. Together they add £38,613.41, about 0.2% of the total.
 - 243,007 rows have no Customer ID and are outside this analysis.

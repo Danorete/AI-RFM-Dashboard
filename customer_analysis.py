@@ -57,7 +57,10 @@ def clean(raw):
 # STEP 3: BUILD THE RFM TABLE
 # ============================================================
 def build_rfm(df, audit):
-    """One row per customer. Spend is net of cancellations; orders and dates come from purchases only."""
+    """One row per customer. Spend is net of cancellations; orders and dates come from purchase rows only.
+
+    A purchase that was later cancelled still counts as an order, because the data does not link the two rows.
+    """
     purchases = df[df["Quantity"] > 0]
     # Reference date: one day after the last purchase in the data
     reference_date = purchases["InvoiceDate"].max() + pd.Timedelta(days=1)
