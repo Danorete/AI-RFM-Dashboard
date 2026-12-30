@@ -137,3 +137,18 @@ def test_full_run_reproduces_the_saved_results(saved):
     rfm, audit = ca.run(pd.read_csv(ca.RAW_FILE, encoding="latin-1"))
     pd.testing.assert_frame_equal(rfm, saved[0], check_dtype=False)
     pd.testing.assert_frame_equal(audit.set_index("Step"), saved[1], check_dtype=False)
+
+
+@pytest.mark.skipif(not ca.RAW_FILE.exists(), reason="needs online_retail_II.csv")
+def test_documents_quote_the_correct_limitations(saved):
+    df, _ = ca.clean(pd.read_csv(ca.RAW_FILE, encoding="latin-1"))
+    df = df[df["Customer ID"].isin(saved[0]["Customer ID"])]  # scored customers only
+    bought = set(zip(*df.loc[df["Quantity"] > 0, ["Customer ID", "StockCode"]].to_numpy().T))
+    cancelled = df[df["Quantity"] < 0]
+    unmatched = cancelled[[pair not in bought for pair in zip(cancelled["Customer ID"], cancelled["StockCode"])]]
+    # Product codes start with five digits. Postage, discounts and adjustments do not.
+    other = df[~df["StockCode"].astype(str).str.match(r"\d{5}")]
+    for name in ("README.md", "RFM_Decision_Memo.md"):
+        text = (ROOT / name).read_text(encoding="utf-8")
+        assert f"{len(unmatched):,} cancellation lines (£{-unmatched['TotalPrice'].sum():,.2f})" in text
+        assert f"add £{other['TotalPrice'].sum():,.2f}" in text

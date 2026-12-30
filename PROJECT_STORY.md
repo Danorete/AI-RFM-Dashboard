@@ -286,8 +286,8 @@ The function checks the rules in order, and the first match wins. The order is p
 
 | Order | Rule | v2 segment | What it means | Group |
 | --- | --- | --- | --- | --- |
-| 1 | R ≥ 4, FM ≥ 4 and 2+ orders | Champions | Bought recently, often, and spent a lot | Active and valuable |
-| 2 | R ≥ 3, FM ≥ 3 and 2+ orders | Loyal Customers | Fairly recent, solid value | Active and valuable |
+| 1 | R ≥ 4, FM ≥ 4 and 2+ orders* | Champions | Bought recently, often, and spent a lot | Active and valuable |
+| 2 | R ≥ 3, FM ≥ 3 and 2+ orders* | Loyal Customers | Fairly recent, solid value | Active and valuable |
 | 3 | R ≥ 4 and FM ≥ 2 | Potential Loyalists | Recent, with some history to build on | Active and valuable |
 | 4 | R ≥ 4 | New Customers | Recent but low value: likely first purchase | Active and valuable |
 | 5 | R ≤ 2 and FM ≥ 4 | Can’t Lose Them | Used to be top customers, now gone quiet | Lapsed, by what’s at stake |
@@ -296,6 +296,8 @@ The function checks the rules in order, and the first match wins. The order is p
 | 8 | R = 3 | About to Sleep | Middling recency, low value | Cooling off |
 | 9 | FM ≥ 2 | Hibernating | Long gone, had some value | Cooling off |
 | 10 | Anything left | Lost | Long gone, low value | Cooling off |
+
+\* The 2+ orders condition was added on December 30, 2026. The original published rules did not have it.
 
 ### What this design changes
 
@@ -418,7 +420,9 @@ While planning a reusable version of this analysis, I had an AI coding assistant
 
 **2. Tied customers could get different scores.** Ranking with `method="first"` split identical customers by row order. `pd.qcut` could also crash on data with many ties in Recency.
 
-**The fix.** Cancellation lines now stay in the data and reduce the customer’s spend, but never count as an order or a visit. Customers with no net spend are not scored. Tied customers share a score. One-time buyers can’t be labeled Champions or Loyal Customers, because one large order isn’t loyalty.
+**The fix.** Cancellation lines now stay in the data and reduce the customer’s spend, but never count as an order or a visit. Customers with no net spend are not scored. Tied customers share a score.
+
+**A separate methodology change.** I also added a rule that was not part of the original published method: one-time buyers can’t be labeled Champions or Loyal Customers, because one large order isn’t loyalty. This was a choice, not an error fix. It changes the label of 3 customers in the corrected data.
 
 | Measure | Originally published | Corrected |
 | --- | --- | --- |
@@ -429,7 +433,7 @@ While planning a reusable version of this analysis, I had an AI coding assistant
 | Champions + Loyal share of revenue | 84.7% | 85.0% |
 | Can’t Lose Them + At Risk | 683 customers, £1,663,858.01 | 642 customers, £1,408,066.46 |
 
-The overall story held: revenue is concentrated in a small group, and the same segments come first. Revenue was overstated by 6.1%, and the past spend of the win-back group by 18%. The repo now has tests for both errors, and tests that the documents match the results file.
+The overall story held: revenue is concentrated in a small group, and the same segments come first. Revenue was overstated by 6.1%, and the past spend of the win-back group by 18%. The repo now has tests for both errors, and tests that the headline and segment figures in the documents match the results file.
 
 ## Full timeline
 

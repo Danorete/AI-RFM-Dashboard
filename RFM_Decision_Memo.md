@@ -62,6 +62,8 @@ For each offer above, hold out a control group from the same segment, run for 60
 - Segments come from quintile scores, so the thresholds move with the snapshot date. Recompute before any real campaign.
 - Monetary here is revenue net of cancellations, not profit. There is no margin, product, or channel data in this table, so do not use it to judge profitability by segment.
 - The data does not link a cancellation to its original order. A fully cancelled order adds no spend but still counts toward Frequency and Recency.
+- 1,294 cancellation lines (£127,438.43) have no purchase of the same item by the same customer in this data. They still reduce that customer's spend. Most of that amount is manual adjustments and other non-product entries.
+- Non-product lines such as postage, discounts and manual adjustments are included in net revenue. Together they add £38,613.41, about 0.2% of the total.
 - 243,007 raw rows have no Customer ID and are not in this analysis.
 - The source dataset is a UK retailer, so all monetary figures are in pounds sterling (£), including the dashboard's average monetary value.
 - The dashboard's AI summary is generated from segment counts only, not customer level data. Treat it as a drafting aid, and let the segment rules decide who lands where.
