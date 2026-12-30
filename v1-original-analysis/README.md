@@ -2,6 +2,8 @@
 
 This is the **first version** of the Customer Purchase Behavior & RFM Segmentation project. It was built in March 2026 and first published as a separate repo, `Customer-Purchase-Behavior-Analysis`. The current version, **v2**, is the AI dashboard at the [root of this repo](../README.md).
 
+> **Archived with known errors.** v1 deleted cancellation rows but kept the original sales, so cancelled orders inflated revenue. It also gave tied customers different scores depending on file order. The script and results are kept unchanged as a record of the first version. **Do not quote the figures on this page.** Corrected results are in the [main README](../README.md).
+
 ## What v1 did
 
 - Cleaned the [UCI Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii) dataset: 1,067,371 transactions → 779,425 usable rows across 5,878 customers.
@@ -10,7 +12,7 @@ This is the **first version** of the Customer Purchase Behavior & RFM Segmentati
   - Kept only rows with positive quantity and price
   - Added `TotalPrice = Quantity × Price`
 - Built a customer-level RFM table and scored each metric 1–5 with quintiles.
-- Grouped customers into **5 segments by total RFM score** (3–15):
+- Grouped customers into **5 segments by total RFM score** (3–15). Original, uncorrected output:
 
 | Segment | Score range | Customers | Revenue share |
 |---|---|---:|---:|
@@ -20,11 +22,11 @@ This is the **first version** of the Customer Purchase Behavior & RFM Segmentati
 | Needs Attention | 4–6 | 1,456 | 2.8% |
 | Lost | 3 | 317 | 0.3% |
 
-**Key finding:** The top 20% of customers by spend (1,176 customers) drive **77.2%** of revenue.
+**Original key finding, since corrected:** v1 reported that the top 20% of customers drive 77.2% of revenue. With cancellations netted, the figure is 76.6%.
 
 ## Why v2 replaced it
 
-Adding up R, F and M into one score hides *which* score is high. For example, customer 12346 spent £77,556 but hadn't bought anything in 326 days. Their total score of 12 put them in "Loyal Customers" in v1. In v2 the segments come from the pattern of Recency against Frequency and Monetary, so this customer shows up as **"Can't Lose Them"**: a big spender who has stopped buying. v2 also adds a Streamlit dashboard, AI-generated insights from Claude, and a decision memo.
+Adding up R, F and M into one score hides *which* score is high. For example, customer 13093 spent £53,274 net but hadn't bought anything in 276 days. Their total score of 12 falls in v1's "Loyal Customers" band. In v2 the segments come from the pattern of Recency against Frequency and Monetary, so this customer shows up as **"Can't Lose Them"**: a big spender who has stopped buying. v2 also adds a Streamlit dashboard, AI-generated insights from Claude, and a decision memo.
 
 ## Files
 

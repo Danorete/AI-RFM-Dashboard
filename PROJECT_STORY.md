@@ -1,25 +1,25 @@
 # Customer Purchase Behavior & RFM Segmentation: The Full Project Story (v1 to v2)
 
-By Ore Ajibade · Last updated December 19, 2026 · [Back to README](README.md)
+By Ore Ajibade · Last updated December 30, 2026 · [Back to README](README.md)
 
 ## Project at a glance
 
 I turned 1,067,371 raw retail records into a customer segmentation that tells a business who to protect, who to win back and who to spend little on. The project has two versions, built between January and December 2026.
 
 - **v1 (March 2026):** a Python and pandas script that cleaned the UCI Online Retail II dataset, scored every customer on Recency, Frequency and Monetary value (RFM), and sorted them into 5 segments by their total score.
-- **v2 (August to October 2026):** the same cleaned data and the same scores, but a new rule set that reads the *pattern* of the scores and produces 10 behavioral segments. v2 adds a live Streamlit dashboard, AI-written segment insights from the Anthropic Claude API, and a decision memo with a test plan.
+- **v2 (August to December 2026):** a new rule set that reads the *pattern* of the scores and produces 10 behavioral segments. v2 adds a live Streamlit dashboard, AI-written segment insights from the Anthropic Claude API, and a decision memo with a test plan. On December 30, 2026 I corrected how cancelled orders and tied scores were handled; every result below comes from that corrected run unless it is labeled as originally published.
 
 Both versions now live in one repo, [Danorete/AI-RFM-Dashboard](https://github.com/Danorete/AI-RFM-Dashboard). The live app is at [ore-rfm-dashboard.streamlit.app](https://ore-rfm-dashboard.streamlit.app/).
 
 | Measure | Value |
 | --- | --- |
 | Raw retail records (invoice line items) | 1,067,371 |
-| Records after cleaning | 779,425 |
-| Unique customers | 5,878 |
-| Total revenue in the cleaned data | £17,374,804.27 |
-| Share of revenue from the top 20% of customers (1,176 people) | 77.2% |
-| Share of revenue from Champions + Loyal Customers in v2 (2,530 people) | 84.7% |
-| Customers whose segment label changed from v1 to v2 | 3,033 (51.6%) |
+| Usable records after cleaning | 796,870 (779,002 purchase lines and 17,868 cancellation lines) |
+| Customers scored | 5,837 |
+| Total revenue, net of cancellations | £16,382,628.02 |
+| Share of revenue from the top 20% of customers (1,168 people) | 76.6% |
+| Share of revenue from Champions + Loyal Customers in v2 (2,449 people) | 85.0% |
+| Customers whose segment label differs between the v1 and v2 rules | 2,946 (50.5%) |
 | Tools | Python, pandas, Altair, Streamlit, Anthropic Claude API, Git and GitHub |
 
 The dataset comes from a UK retailer, so money is in pounds (£). Some earlier write-ups used a dollar sign; this document uses £ throughout.
@@ -49,14 +49,14 @@ I was a junior in Computer Information Systems (Data Analytics concentration) at
 Three ideas shaped how I worked:
 
 1. **Understand the data before touching it.** I explored columns, data types and missing values first, then decided what to clean.
-2. **Every cleaning step needs a reason.** A row without a Customer ID can’t be tied to a person, so it can’t count toward a customer’s value. A cancelled order isn’t a purchase. A negative price is an error.
+2. **Every cleaning step needs a reason.** A row without a Customer ID can’t be tied to a person, so it can’t count toward a customer’s value. A cancelled order isn’t revenue. A negative price is an error.
 3. **Explain it so anyone can follow.** I wrote a plain-language walkthrough of every line of code (`customer_analysis_explained.txt`). It starts by explaining what a DataFrame is, so a non-technical reader or an interviewer can follow my logic.
 
 I chose RFM because businesses use it every day for marketing, retention and inventory decisions. It needs only purchase history, and its output is something a marketing team can act on directly.
 
 ## v1: how I built the analysis, step by step
 
-v1 is one Python script, `customer_analysis.py` (131 lines), that runs the whole pipeline in seven steps. It reads the raw CSV and writes a one-row-per-customer results file.
+v1 is one Python script, now archived in [`v1-original-analysis/`](v1-original-analysis/), that runs the whole pipeline in seven steps. It reads the raw CSV and writes a one-row-per-customer results file.
 
 ### Step 1: Load the data
 
@@ -73,15 +73,15 @@ The missing descriptions didn’t matter for RFM, because RFM needs only who bou
 
 ### Step 3: Clean the data
 
-I applied five rules, in this order:
+These were v1’s five rules. Rule 3 contained the mistake I fixed later (see Correction):
 
 1. **Drop rows with no Customer ID** (`dropna(subset=["Customer ID"])`). A purchase that can’t be tied to a person can’t count toward anyone’s value. This removed 243,007 rows.
 2. **Drop exact duplicate rows** (`drop_duplicates()`). Double-recorded lines would inflate frequency and spend.
-3. **Remove cancelled orders.** In this dataset an invoice number starting with “C” is a cancellation, so I kept only invoices that do not start with “C”.
+3. **Remove cancelled orders.** In this dataset an invoice number starting with “C” is a cancellation, so I kept only invoices that do not start with “C”. **This was the mistake:** it deleted the cancellation but left the original sale in the data.
 4. **Keep only Quantity > 0 and Price > 0.** Zero or negative values are returns, adjustments or errors, not purchases.
 5. **Add a TotalPrice column** = Quantity × Price, the revenue of each line.
 
-I also converted InvoiceDate to a real datetime so I could do date math. The result: **779,425 clean rows**, after removing 287,946 (27% of the raw data), across **5,878 unique customers**.
+I also converted InvoiceDate to a real datetime so I could do date math. With the corrected rules, which keep cancellation lines so they offset the sale, the result is **796,870 usable rows** across **5,837 customers**, after removing 270,501 rows (25% of the raw data).
 
 ### Step 4: Build the RFM table
 
@@ -89,26 +89,26 @@ I grouped the clean rows by Customer ID and computed three numbers per customer:
 
 - **Recency:** days between the customer’s last purchase and a reference date. I set the reference date to one day after the last transaction in the dataset, so the most recent buyer scores 1 day, not 0.
 - **Frequency:** the number of *distinct invoices*, meaning separate shopping trips, not product lines. This avoids counting one 20-item order as 20 purchases.
-- **Monetary:** the sum of TotalPrice, the customer’s total spend.
+- **Monetary:** the sum of TotalPrice, the customer’s total spend. The corrected version includes negative cancellation lines, so this is net spend.
 
-This collapsed 779,425 rows into 5,878 rows, one per customer. The spread was wide:
+This produces one row per customer. In the corrected data the spread is wide:
 
 | Metric | Lowest | Median | Highest |
 | --- | --- | --- | --- |
-| Recency (days) | 1 | 96 | 739 |
+| Recency (days) | 1 | 95 | 739 |
 | Frequency (orders) | 1 | 3 | 398 |
-| Monetary (£) | 2.95 | 867.74 | 580,987.04 |
+| Monetary (£) | 1.90 | 847.41 | 570,380.61 |
 
-1,623 customers (27.6%) bought only once.
+1,593 customers (27.3%) have only one order.
 
 ### Step 5: Score each customer 1 to 5
 
 I used `pd.qcut` to split customers into five equal-sized groups (quintiles) on each metric:
 
 - **Recency** labels run backwards (5, 4, 3, 2, 1), because fewer days since the last purchase is better.
-- **Frequency and Monetary** run forwards (1 to 5). I ranked them first with `.rank(method="first")`. Many customers share the same frequency (for example, all 1,623 one-time buyers), and raw ties would make the quintile edges collide. Ranking breaks the ties so each quintile holds about 1,175 customers.
+- **Frequency and Monetary** run forwards (1 to 5). I ranked them first with `.rank(method="first")` so that ties would not make the quintile edges collide.
 
-The scores came out evenly: about 1,167 to 1,188 customers in each Recency bucket and 1,175 to 1,176 in each Frequency bucket.
+That made the groups even, but it broke ties by row order in the file. Two one-time buyers could get different Frequency scores for no real reason. The corrected version gives tied customers the same score, so the Frequency groups are uneven (939 to 1,593 customers) but consistent.
 
 ### Step 6: Segment customers (the v1 rule)
 
@@ -124,31 +124,31 @@ I added the three scores into one `RFM_Score` from 3 to 15, then cut that total 
 
 ### Step 7: The key insight, then export
 
-I found the spending level that separates the top 20% of customers (£2,910.08 and up) and added up their revenue. **The top 20% of customers drive 77.2% of total revenue**, a sharper version of the classic 80/20 rule. Finally, I exported the full RFM table to `rfm_results.csv` for stakeholders, for Tableau, or for SQL.
+I found the spending level that separates the top 20% of customers (£2,855.17 and up in the corrected data) and added up their revenue. **The top 20% of customers drive 76.6% of total net revenue**, close to the classic 80/20 rule. Finally, I exported the full RFM table to `rfm_results.csv` for stakeholders, for Tableau, or for SQL.
 
 ## v1 results and first release (March 11, 2026)
 
-v1 sorted all 5,878 customers into five segments and confirmed that revenue is heavily concentrated at the top.
+v1 sorted every customer into five segments and showed that revenue is heavily concentrated at the top. The table applies v1’s segment rule to the corrected data. The original output is archived, unchanged, in [`v1-original-analysis/`](v1-original-analysis/).
 
 | v1 segment | Customers | Share of customers | Revenue (£) | Share of revenue | Average spend (£) | Average days since last purchase |
 | --- | --- | --- | --- | --- | --- | --- |
-| Champions | 1,295 | 22.0% | 12,533,230 | 72.1% | 9,678.17 | 25.8 |
-| Loyal Customers | 1,357 | 23.1% | 3,070,957 | 17.7% | 2,263.05 | 95.7 |
-| At Risk | 1,453 | 24.7% | 1,238,840 | 7.1% | 852.61 | 201.7 |
-| Needs Attention | 1,456 | 24.8% | 486,127 | 2.8% | 333.88 | 374.4 |
-| Lost | 317 | 5.4% | 45,650 | 0.3% | 144.01 | 573.5 |
-| **Total** | **5,878** | **100%** | **17,374,804** | **100%** | **2,955.90** |  |
+| Champions | 1,263 | 21.6% | 12,007,821 | 73.3% | 9,507.38 | 25.5 |
+| Loyal Customers | 1,309 | 22.4% | 2,620,280 | 16.0% | 2,001.74 | 91.7 |
+| At Risk | 1,400 | 24.0% | 1,193,720 | 7.3% | 852.66 | 192.6 |
+| Needs Attention | 1,422 | 24.4% | 495,231 | 3.0% | 348.26 | 345.9 |
+| Lost | 443 | 7.6% | 65,577 | 0.4% | 148.03 | 573.3 |
+| **Total** | **5,837** | **100%** | **16,382,628** | **100%** | **2,806.69** |  |
 
 On March 11, 2026 I published the work as its own GitHub repo, `Customer-Purchase-Behavior-Analysis`, in three commits over 21 minutes:
 
 1. 4:51 PM: Initial commit.
-2. 4:53 PM: Added `customer_analysis.py` and `rfm_results.csv` (5,878 customer rows).
+2. 4:53 PM: Added `customer_analysis.py` and `rfm_results.csv` (one row per customer).
 3. 5:12 PM: Wrote the README: overview, key finding, tools, dataset, a three-part process (cleaning, RFM analysis, segmentation), results and recommendations.
 
 The README’s recommendations were:
 
-- Run targeted retention campaigns for the 1,453 At Risk customers.
-- Treat the 317 Lost customers as candidates for re-engagement.
+- Run targeted retention campaigns for the At Risk customers.
+- Treat the Lost customers as candidates for re-engagement.
 - Use `rfm_results.csv` for stakeholders and for a Tableau visualization.
 
 It listed the tools as Python (pandas), SQL for data extraction and querying, and Excel for supplementary analysis. The repo itself contains only the Python script and the CSV.
@@ -205,29 +205,29 @@ The app went live at [ore-rfm-dashboard.streamlit.app](https://ore-rfm-dashboard
 
 ## The problems in v1
 
-v1’s cleaning and scoring were sound. Its weakness was the last step: **adding R + F + M into one number throws away which of the three is high or low.** Very different customers end up with the same total, and the labels point marketing at the wrong people. Putting the results in front of business users on a dashboard made this impossible to ignore, because each label implies an action.
+I first noticed a weakness in v1’s last step: **adding R + F + M into one number throws away which of the three is high or low.** Very different customers end up with the same total, and the labels point marketing at the wrong people. The cancellation and tie errors (see Correction) went unnoticed until December. Putting the results in front of business users on a dashboard made this impossible to ignore, because each label implies an action.
 
 **How I caught it:** I found the problem myself on August 17, in the middle of deploying the dashboard. I had just uploaded the v1 results and added the new bar chart. I flagged the segmentation issue, rewrote `assign_segment`, and committed the change myself. Then I ran the new logic past an AI agent to verify it. (Cursor co-authored that night's portfolio update, not the segmentation change.)
 
 ### Problem 1: big spenders who had stopped buying were called “Loyal”
 
-Customer 12346 spent £77,556.46 over 12 orders but hadn’t bought anything in 326 days. Scores: R = 2, F = 5, M = 5, total 12, so v1 called them a **Loyal Customer**. A loyal label means “keep doing what you’re doing,” but this is a high-value customer who has already gone quiet. **200 of v1’s 1,357 Loyal Customers had a Recency score of 1 or 2.** Under the memo’s priorities they are the first win-back targets, and v1’s label didn’t show that.
+Customer 13093 spent £53,274.33 net over 55 orders but hadn’t bought anything in 276 days. Scores: R = 2, F = 5, M = 5, total 12, so v1’s rule calls them a **Loyal Customer**. A loyal label means “keep doing what you’re doing,” but this is a high-value customer who has already gone quiet. **182 of the 1,309 customers v1’s rule calls Loyal have a Recency score of 1 or 2.** Under the memo’s priorities they are the first win-back targets, and v1’s label didn’t show that.
 
 ### Problem 2: people who had just bought were called “At Risk”
 
-**415 of v1’s 1,453 At Risk customers had a Recency score of 4 or 5**, meaning they had bought recently. They landed in “At Risk” only because they had few orders or low spend: a brand-new customer with one small order scores something like 5 + 1 + 1 = 7. Following v1’s recommendation, a retention campaign aimed at “the 1,453 At Risk customers” would have spent money chasing people who had just shopped. They needed onboarding, not a win-back offer.
+**419 of the 1,400 customers v1’s rule calls At Risk have a Recency score of 4 or 5**, meaning they had bought recently. They landed in “At Risk” only because they had few orders or low spend: a brand-new customer with one small order scores something like 5 + 1 + 1 = 7. Following v1’s recommendation, a retention campaign aimed at everyone “At Risk” would have spent money chasing people who had just shopped. They needed onboarding, not a win-back offer.
 
 ### Problem 3: “Lost” covered only the lowest possible score
 
-v1’s Lost segment needed the lowest possible score, exactly 3 (1 + 1 + 1), so it caught only 317 customers. The “Needs Attention” group (scores 4 to 6) averaged **374 days since the last purchase.** A customer who has been gone over a year doesn’t need attention; they’re lapsed. In v2, 709 of those 1,456 customers fall under the Lost rule, bringing Lost to 1,026.
+v1’s Lost segment needed the lowest possible score, exactly 3 (1 + 1 + 1), so it catches only 443 customers. The “Needs Attention” group (scores 4 to 6) averages **346 days since the last purchase.** A customer who has been gone almost a year doesn’t need attention; they’re lapsed. In v2, 689 of those 1,422 customers fall under the Lost rule, bringing Lost to 1,132.
 
 ### Problem 4: a headline claim the data didn’t support
 
-When I first launched my portfolio (August 17, 2026), the project card said the analysis “surfaced that nearly half the customer base was at risk of churn.” That came from v1’s labels: At Risk + Needs Attention + Lost = 3,226 customers (54.9%). Problems 2 and 3 show those labels mixed recent buyers with long-gone customers, so the claim wasn’t reliable. I replaced it that same night, after the segmentation rework, with the 77.2% finding.
+When I first launched my portfolio (August 17, 2026), the project card said the analysis “surfaced that nearly half the customer base was at risk of churn.” That came from v1’s labels: At Risk + Needs Attention + Lost was more than half of all customers. Problems 2 and 3 show those labels mixed recent buyers with long-gone customers, so the claim wasn’t reliable. I replaced it that same night, after the segmentation rework, with the top-20% finding.
 
 ### Problem 5: a wording error in the key finding
 
-The v1 README said “The top 20% of customers (Champions + Loyal) drive 77.2% of all revenue.” The 77.2% figure is correct, but it belongs to the top 1,176 customers by spend. Champions + Loyal is 2,652 customers, about 45% of the base, and they hold 89.8% of revenue in v1.
+The v1 README attributed the top-20% revenue share to “Champions + Loyal.” Those are different groups. In the corrected data the top 20% is 1,168 customers, while v1’s Champions + Loyal is 2,572 customers, about 44% of the base, with 89.3% of revenue.
 
 ### Problem 6: engineering and documentation issues
 
@@ -240,15 +240,17 @@ The v1 README said “The top 20% of customers (Champions + Loyal) drive 77.2% o
 
 ## Feedback, fact-checks and corrections
 
-The analysis changed in v2, and the *story about the analysis* got better through repeated fact-checks. Every public claim was eventually traced back to something in the repo. I ran these reviews myself, with AI coding assistants (Cursor in August, Claude from October on) checking each claim against the code and data.
+The analysis changed in v2, and the *story about the analysis* got better through repeated fact-checks. Even so, those checks compared claims with the pipeline’s output and missed two errors inside the pipeline itself. I ran these reviews myself, with AI coding assistants (Cursor in August, Claude from October on) checking each claim against the code and data.
 
 ### How the portfolio description changed
+
+Figures in this table are quoted as they were published at the time. Those marked † were replaced by the December 30 correction.
 
 | Date | What the portfolio said | What changed and why |
 | --- | --- | --- |
 | Aug 17, 2026 (launch) | Two separate cards. One said I “cleaned 1M+ transactions … automated refresh, and shipped a conversational AI query interface,” with skills listing Snowflake, Power BI and Databricks Genie. The other said the analysis “surfaced that nearly half the customer base was at risk of churn.” | Starting point. One project looked like two, and some claims went beyond what the repo shows. |
-| Aug 17, 2026 (same night) | “Segmented 5,878 customers … revealing that 77% of revenue comes from the top 20% of customers.” | The churn claim came out after the segmentation rework (Problem 4). |
-| Oct 24, 2026 | The two cards merged into **one verified case study**: protect the 2,530 Champions and Loyal Customers (84.7% of revenue), win back the 683 Can’t Lose Them and At Risk customers (£1.66M in past spend). Snowflake, Power BI, Genie, “automated refresh” and “conversational query interface” removed. | Claims now matched the code: pandas, Streamlit, Claude API. |
+| Aug 17, 2026 (same night) | “Segmented 5,878† customers … revealing that 77% of revenue comes from the top 20% of customers.” | The churn claim came out after the segmentation rework (Problem 4). |
+| Oct 24, 2026 | The two cards merged into **one verified case study**: protect the 2,530† Champions and Loyal Customers (84.7%† of revenue), win back the 683† Can’t Lose Them and At Risk customers (£1.66M† in past spend). Snowflake, Power BI, Genie, “automated refresh” and “conversational query interface” removed. | Claims now matched the code: pandas, Streamlit, Claude API. |
 | Dec 15, 2026 | Units and currency corrected: “1,067,371 retail records (invoice line items)”, not transactions, and £, not $. Snowflake, Power BI and Databricks Genie removed for good. | The data is line items from a UK retailer, and the repo shows Python, pandas, Streamlit and the Claude API only. |
 | Dec 19, 2026 | The two GitHub repos merged into one, as v1 and v2. | Resume-tailoring agents kept parsing the two repos as two separate projects. |
 
@@ -265,11 +267,11 @@ All four were done: the first, second and fourth in the October 26 repo update, 
 
 ## v2: the redesigned segmentation
 
-v2 keeps everything that was right in v1 and changes one thing: **customers are segmented on two separate axes instead of one summed score.** I committed the change on August 17, 2026 at 8:45 PM, during the deployment session. In the `customer_analysis.py` diff, `assign_segment(score)` became `assign_segment(row)`.
+The core change in v2: **customers are segmented on two separate axes instead of one summed score.** I committed the change on August 17, 2026 at 8:45 PM, during the deployment session. In the `customer_analysis.py` diff, `assign_segment(score)` became `assign_segment(row)`.
 
 ### What stayed the same
 
-The loading, the five cleaning rules, the RFM table and the 1 to 5 quintile scores are identical. I confirmed this by comparing the two result files: every customer’s Recency, Frequency, Monetary, R, F, M and total score match exactly. Only the Segment column differs. Both versions pass `duplicates="drop"` to each `qcut`, which merges bin edges that land on the same value instead of crashing. The October update added that detail to the explainer file.
+The dataset, the RFM definitions and the 1 to 5 scoring idea are the same. When v2 shipped in August, every customer’s scores matched v1 exactly and only the Segment column differed. That also means v2 inherited v1’s two data errors until the December correction.
 
 ### The two axes
 
@@ -284,8 +286,8 @@ The function checks the rules in order, and the first match wins. The order is p
 
 | Order | Rule | v2 segment | What it means | Group |
 | --- | --- | --- | --- | --- |
-| 1 | R ≥ 4 and FM ≥ 4 | Champions | Bought recently, often, and spent a lot | Active and valuable |
-| 2 | R ≥ 3 and FM ≥ 3 | Loyal Customers | Fairly recent, solid value | Active and valuable |
+| 1 | R ≥ 4, FM ≥ 4 and 2+ orders | Champions | Bought recently, often, and spent a lot | Active and valuable |
+| 2 | R ≥ 3, FM ≥ 3 and 2+ orders | Loyal Customers | Fairly recent, solid value | Active and valuable |
 | 3 | R ≥ 4 and FM ≥ 2 | Potential Loyalists | Recent, with some history to build on | Active and valuable |
 | 4 | R ≥ 4 | New Customers | Recent but low value: likely first purchase | Active and valuable |
 | 5 | R ≤ 2 and FM ≥ 4 | Can’t Lose Them | Used to be top customers, now gone quiet | Lapsed, by what’s at stake |
@@ -304,67 +306,67 @@ The function checks the rules in order, and the first match wins. The order is p
 
 ## v2 results and how every customer moved
 
-v2 produced 10 segments. Two of them, Champions and Loyal Customers, hold 2,530 customers (43.0%) and 84.7% of revenue.
+v2 produced 10 segments. Two of them, Champions and Loyal Customers, hold 2,449 customers (42.0%) and 85.0% of revenue.
 
 | v2 segment | Customers | Share of customers | Revenue (£) | Share of revenue | Average spend (£) | Average days since last purchase | Average orders |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Champions | 1,324 | 22.5% | 11,976,540.97 | 68.9% | 9,045.73 | 20.0 | 16.86 |
-| Loyal Customers | 1,206 | 20.5% | 2,737,530.43 | 15.8% | 2,269.93 | 73.9 | 5.77 |
-| Can’t Lose Them | 241 | 4.1% | 1,094,856.44 | 6.3% | 4,542.97 | 346.1 | 8.61 |
-| At Risk | 442 | 7.5% | 569,001.57 | 3.3% | 1,287.33 | 374.8 | 3.56 |
-| Hibernating | 638 | 10.9% | 361,902.99 | 2.1% | 567.25 | 417.8 | 1.91 |
-| Lost | 1,026 | 17.5% | 218,050.01 | 1.3% | 212.52 | 475.7 | 1.08 |
-| Potential Loyalists | 341 | 5.8% | 183,609.38 | 1.1% | 538.44 | 27.3 | 2.19 |
-| Needs Attention | 230 | 3.9% | 133,546.03 | 0.8% | 580.63 | 112.1 | 2.10 |
-| About to Sleep | 211 | 3.6% | 50,411.84 | 0.3% | 238.92 | 108.1 | 1.09 |
-| New Customers | 219 | 3.7% | 49,354.61 | 0.3% | 225.36 | 28.5 | 1.13 |
-| **Total** | **5,878** | **100%** | **17,374,804.27** | **100%** | **2,955.90** |  |  |
+| Champions | 1,282 | 22.0% | 11,412,907.67 | 69.7% | 8,902.42 | 19.3 | 17.18 |
+| Loyal Customers | 1,167 | 20.0% | 2,504,898.66 | 15.3% | 2,146.44 | 72.4 | 5.99 |
+| Can’t Lose Them | 219 | 3.8% | 868,462.88 | 5.3% | 3,965.58 | 340.6 | 9.16 |
+| At Risk | 423 | 7.2% | 539,603.58 | 3.3% | 1,275.66 | 363.6 | 3.69 |
+| Hibernating | 558 | 9.6% | 338,460.84 | 2.1% | 606.56 | 404.8 | 2.12 |
+| Lost | 1,132 | 19.4% | 252,841.19 | 1.5% | 223.36 | 474.6 | 1.09 |
+| Potential Loyalists | 338 | 5.8% | 194,279.84 | 1.2% | 574.79 | 26.4 | 2.32 |
+| Needs Attention | 245 | 4.2% | 156,996.50 | 1.0% | 640.80 | 109.7 | 2.34 |
+| About to Sleep | 228 | 3.9% | 56,148.06 | 0.3% | 246.26 | 106.4 | 1.11 |
+| New Customers | 245 | 4.2% | 58,028.80 | 0.4% | 236.85 | 28.1 | 1.16 |
+| **Total** | **5,837** | **100%** | **16,382,628.02** | **100%** | **2,806.69** |  |  |
 
-The labels now line up with recency. Every “active” segment averages under 75 days since the last purchase, and every “lapsed” one averages over 340 days. Compare v1, where “Needs Attention” averaged 374 days.
+The labels now line up with recency. Every “active” segment averages under 75 days since the last purchase, and every “lapsed” one averages over 340 days. Compare v1’s rule, where “Needs Attention” averages 346 days.
 
 Relabeling is not the same as improving accuracy. No campaign has been run, so neither version’s labels have been checked against what customers did next; the proposed 60-day holdout test would be the first real measure.
 
 ### Where v1’s customers went
 
-3,033 of 5,878 customers (51.6%) changed labels. Rows are v2 segments; columns are where those customers sat in v1.
+2,946 of 5,837 customers (50.5%) get a different label. Both rules are applied to the corrected scores. Rows are v2 segments; columns are v1 segments.
 
 | v2 segment ↓ / v1 segment → | Champions | Loyal Customers | At Risk | Needs Attention | Lost | v2 total |
 | --- | --- | --- | --- | --- | --- | --- |
-| Champions | 1,164 | 160 | 0 | 0 | 0 | 1,324 |
-| Loyal Customers | 131 | 922 | 153 | 0 | 0 | 1,206 |
-| Potential Loyalists | 0 | 75 | 266 | 0 | 0 | 341 |
-| New Customers | 0 | 0 | 149 | 70 | 0 | 219 |
-| Can’t Lose Them | 0 | 200 | 41 | 0 | 0 | 241 |
-| At Risk | 0 | 0 | 442 | 0 | 0 | 442 |
-| Needs Attention | 0 | 0 | 230 | 0 | 0 | 230 |
-| About to Sleep | 0 | 0 | 0 | 211 | 0 | 211 |
-| Hibernating | 0 | 0 | 172 | 466 | 0 | 638 |
-| Lost | 0 | 0 | 0 | 709 | 317 | 1,026 |
-| **v1 total** | **1,295** | **1,357** | **1,453** | **1,456** | **317** | **5,878** |
+| Champions | 1,126 | 156 | 0 | 0 | 0 | 1,282 |
+| Loyal Customers | 137 | 899 | 131 | 0 | 0 | 1,167 |
+| Potential Loyalists | 0 | 72 | 266 | 0 | 0 | 338 |
+| New Customers | 0 | 0 | 153 | 92 | 0 | 245 |
+| Can’t Lose Them | 0 | 182 | 37 | 0 | 0 | 219 |
+| At Risk | 0 | 0 | 423 | 0 | 0 | 423 |
+| Needs Attention | 0 | 0 | 245 | 0 | 0 | 245 |
+| About to Sleep | 0 | 0 | 0 | 228 | 0 | 228 |
+| Hibernating | 0 | 0 | 145 | 413 | 0 | 558 |
+| Lost | 0 | 0 | 0 | 689 | 443 | 1,132 |
+| **v1 total** | **1,263** | **1,309** | **1,400** | **1,422** | **443** | **5,837** |
 
 What the movement shows:
 
-- **v1’s “At Risk” split into six v2 groups.** Only 442 of its 1,453 customers meet v2’s At Risk rule. 415 were recent buyers (266 Potential Loyalists, 149 New Customers), and the rest split across Loyal, Needs Attention, Hibernating and Can’t Lose Them.
-- **200 “Loyal” customers were actually Can’t Lose Them**, the most valuable lapsed group.
-- **709 “Needs Attention” customers moved to Lost**, so v2’s Lost group is more than three times v1’s (1,026 versus 317).
-- **Champions stayed stable:** 1,164 of v1’s 1,295 Champions are still Champions. Both versions agree on the core of the business.
+- **v1’s “At Risk” split into six v2 groups.** Only 423 of its 1,400 customers meet v2’s At Risk rule. 419 were recent buyers (266 Potential Loyalists, 153 New Customers), and the rest split across Loyal, Needs Attention, Hibernating and Can’t Lose Them.
+- **182 “Loyal” customers were actually Can’t Lose Them**, the most valuable lapsed group.
+- **689 “Needs Attention” customers moved to Lost**, so v2’s Lost group is more than twice v1’s (1,132 versus 443).
+- **Champions stayed stable:** 1,126 of v1’s 1,263 Champions are still Champions. Both versions agree on the core of the business.
 
-The headline finding didn’t change, because it doesn’t depend on segments: the top 20% of customers by spend still drive 77.2% of revenue.
+The headline finding didn’t change, because it doesn’t depend on segments: the top 20% of customers by spend drive 76.6% of revenue under either rule.
 
 ## The decision memo: from segments to actions
 
-Segments alone don’t tell a manager what to do on Monday, so I wrote [RFM\_Decision\_Memo.md](https://github.com/Danorete/AI-RFM-Dashboard/blob/main/RFM_Decision_Memo.md). Its bottom line: **the most urgent money is not in finding new customers. It is in the 683 Can’t Lose Them and At Risk customers, who previously spent £1,663,858.01 (9.6% of revenue) and haven’t bought in about a year on average.**
+Segments alone don’t tell a manager what to do on Monday, so I wrote [RFM\_Decision\_Memo.md](https://github.com/Danorete/AI-RFM-Dashboard/blob/main/RFM_Decision_Memo.md). Its bottom line: **the first group to act on is the 642 Can’t Lose Them and At Risk customers, who previously spent £1,408,066.46 (8.6% of revenue) and haven’t bought in about a year on average.**
 
-Before writing it, I synced the latest results. The memo is based on the August 18, 2026 export, synced on October 24. I moved the older March 11 export to the Trash as a recoverable backup, and pointed the dashboard at the synced file so the app and the memo show the same numbers.
+I first wrote the memo from the August 18, 2026 export, synced on October 24, and updated its figures after the December 30 correction. In October I moved the older March 11 export to the Trash as a recoverable backup, and pointed the dashboard at the synced file so the app and the memo show the same numbers.
 
 ### Recommendations, in priority order
 
-1. **Win back Can’t Lose Them first** (241 customers, £1,094,856.44 past spend). They averaged 8.61 orders and £4,542.97 each, but last bought about 346 days ago. Give them personal outreach and the strongest offer, not a generic email blast.
-2. **Re-engage At Risk** (442 customers, £569,001.57 past spend). Lower value (£1,287.33 average) and a similar gap (about 375 days). Use a reminder plus a modest incentive, and test discount versus no discount to learn whether the incentive actually causes the return.
-3. **Protect Champions and Loyal Customers** (2,530 customers, 84.7% of revenue). Don’t discount them by default; they already buy. Give early access, reliable availability and good service, and watch repeat-purchase rate and churn. A drop here matters more than gains anywhere else.
-4. **Grow Potential Loyalists (341) and onboard New Customers (219).** Both bought about 27 to 29 days ago but have only 1 to 2 orders. The goal is the second purchase: complementary product suggestions for Potential Loyalists, a simple onboarding offer for New Customers. Measure second-order rate within 60 days.
-5. **Spend lightly on Hibernating and Lost** (1,664 customers, about £579,953 past spend). Low average spend (£567.25 and £212.52) and over a year since the last purchase. Low-cost reactivation only.
-6. **Light touch for Needs Attention and About to Sleep** (441 customers). About 108 to 112 days since the last purchase. Product recommendations and a reminder are enough.
+1. **Win back Can’t Lose Them first** (219 customers, £868,462.88 past spend). They averaged 9.16 orders and £3,965.58 each, but last bought about 341 days ago. Give them personal outreach and the strongest offer, not a generic email blast.
+2. **Re-engage At Risk** (423 customers, £539,603.58 past spend). Lower value (£1,275.66 average) and a similar gap (about 364 days). Use a reminder plus a modest incentive, and test discount versus no discount to learn whether the incentive actually causes the return.
+3. **Protect Champions and Loyal Customers** (2,449 customers, 85.0% of revenue). Don’t discount them by default; they already buy. Give early access, reliable availability and good service, and watch repeat-purchase rate and churn. A drop here matters more than gains anywhere else.
+4. **Grow Potential Loyalists (338) and onboard New Customers (245).** Both bought about 26 to 28 days ago but have only 1 to 2 orders. The goal is the second purchase: complementary product suggestions for Potential Loyalists, a simple onboarding offer for New Customers. Measure second-order rate within 60 days.
+5. **Spend lightly on Hibernating and Lost** (1,690 customers, about £591,302 past spend). Low average spend (£606.56 and £223.36) and over a year since the last purchase. Low-cost reactivation only.
+6. **Light touch for Needs Attention and About to Sleep** (473 customers). About 106 to 110 days since the last purchase. Product recommendations and a reminder are enough.
 
 ### Test plan
 
@@ -379,7 +381,7 @@ Any lift claimed before a test runs is an assumption, not a result. I wrote that
 
 - RFM looks backward. It shows who bought, not why, and can’t prove an offer will work.
 - Quintile thresholds move with the snapshot date, so segments must be recomputed before any live campaign.
-- Monetary is revenue, not profit. There is no margin, product or channel data, so the table can’t judge profitability by segment.
+- Monetary is revenue net of cancellations, not profit. There is no margin, product or channel data, so the table can’t judge profitability by segment.
 - The retailer is in the UK. Confirm the currency before labeling figures as dollars.
 - The dashboard’s AI summary sees only segment counts. Treat it as a drafting aid; the segment rules decide who lands where.
 
@@ -392,7 +394,7 @@ After v2 shipped, I spent two rounds making the project reproducible, accurate a
 One commit (“Update RFM writeup, paths, and README to 10-segment version”) changed four files, adding 240 lines and removing 35:
 
 - **`customer_analysis.py`:** replaced both hardcoded Windows paths with `BASE_DIR = Path(__file__).resolve().parent`, so the script finds its files on any machine, including my Mac.
-- **`customer_analysis_explained.txt`:** rewritten from the 5-band logic to the 10-segment logic. It now includes the full `assign_segment` code, a plain-English explanation of R versus FM, a results table checked against the current CSV, the customer count behind the 77.2% finding (now 1,176, per the 80th-percentile threshold), and why `duplicates="drop"` is there.
+- **`customer_analysis_explained.txt`:** rewritten from the 5-band logic to the 10-segment logic. It now includes the full `assign_segment` code, a plain-English explanation of R versus FM, a results table checked against the current CSV, and the customer count behind the top-20% finding.
 - **`README.md`:** grew from about 35 lines to over 100. New sections: dataset and cleaning, RFM method, a segments and key findings table, setup that works from a fresh clone, how to regenerate the results (the 95 MB raw file isn’t in the repo), links and caveats.
 - **`RFM_Decision_Memo.md`:** added (72 lines), described above.
 
@@ -401,19 +403,41 @@ One commit (“Update RFM writeup, paths, and README to 10-segment version”) c
 Resume-tailoring agents kept reading `Customer-Purchase-Behavior-Analysis` and `AI-RFM-Dashboard` as two separate projects. I merged them into one:
 
 - **Home repo:** `AI-RFM-Dashboard`. The live Streamlit app deploys from its root, so the v2 files stayed exactly where they were and the demo kept working with no redeploy.
-- **New `v1-original-analysis/` folder:** the original 5-segment script, its `rfm_results.csv`, and a README. The README explains v1, its results, and why v2 replaced it, using customer 12346 as the example. The v1 script got relative paths and lost its duplicated print lines; the analysis logic is untouched.
+- **New `v1-original-analysis/` folder:** the original 5-segment script, its `rfm_results.csv`, and a README. The README explains v1, its results, and why v2 replaced it. The v1 script got relative paths and lost its duplicated print lines; the analysis logic is untouched.
 - **Root README:** a new “Project Versions” table says plainly that this is one project in two versions.
 - **Old repo:** its README now reads “Moved: this is v1 of AI-RFM-Dashboard” and links to the new home. The original files stay for history, and the repo is set to be archived.
 - **Housekeeping:** `__pycache__/` added to `.gitignore`.
 
 The changes went up as draft pull requests: [Danorete/AI-RFM-Dashboard#1](https://github.com/Danorete/AI-RFM-Dashboard/pull/1), to merge first, and [Danorete/Customer-Purchase-Behavior-Analysis#1](https://github.com/Danorete/Customer-Purchase-Behavior-Analysis/pull/1).
 
+## Correction: cancelled orders and tied scores (December 30, 2026)
+
+While planning a reusable version of this analysis, I had an AI coding assistant (Claude) review the pipeline. It found two errors in every version up to that point.
+
+**1. Cancelled orders counted as revenue.** The cleaning deleted rows whose invoice starts with “C” but kept the sales they cancelled. Customer 12346 shows the effect: on January 18, 2011 they bought 74,215 units for £77,183.60 and cancelled 16 minutes later. I had used them as my example of a valuable lapsed customer, with £77,556 in spend. Their net spend is slightly below zero. One case was larger: customer 16446 bought £168,469.60 and cancelled 12 minutes later.
+
+**2. Tied customers could get different scores.** Ranking with `method="first"` split identical customers by row order. `pd.qcut` could also crash on data with many ties in Recency.
+
+**The fix.** Cancellation lines now stay in the data and reduce the customer’s spend, but never count as an order or a visit. Customers with no net spend are not scored. Tied customers share a score. One-time buyers can’t be labeled Champions or Loyal Customers, because one large order isn’t loyalty.
+
+| Measure | Originally published | Corrected |
+| --- | --- | --- |
+| Usable rows | 779,425 | 796,870 |
+| Customers scored | 5,878 | 5,837 |
+| Total revenue | £17,374,804.27 | £16,382,628.02 |
+| Top 20% share of revenue | 77.2% | 76.6% |
+| Champions + Loyal share of revenue | 84.7% | 85.0% |
+| Can’t Lose Them + At Risk | 683 customers, £1,663,858.01 | 642 customers, £1,408,066.46 |
+
+The overall story held: revenue is concentrated in a small group, and the same segments come first. Revenue was overstated by 6.1%, and the past spend of the win-back group by 18%. The repo now has tests for both errors, and tests that the documents match the results file.
+
 ## Full timeline
 
-The project ran about a year, from January 2026 to the repo merge (December 19, 2026). Dates come from Git commit history; newest first.
+The project ran about a year, from January 2026 to the correction (December 30, 2026). Dates come from Git commit history; newest first.
 
 | Date (2026) | Where | What happened |
 | --- | --- | --- |
+| Dec 30 | Dashboard repo | **Correction:** cancellations netted against spend, tied customers scored the same, tests added, every figure recalculated |
 | Dec 19 | Both repos | Merged into one project: v1 moved to `v1-original-analysis/`, the old repo turned into a pointer; draft PRs opened |
 | Dec 15 | Portfolio | Units (line items, not transactions) and currency (£) corrected; tool claims not backed by the repo removed |
 | Oct 26 | Dashboard repo | Relative paths; explainer rewritten for 10 segments; README expanded; decision memo added |
@@ -435,28 +459,28 @@ The project ran about a year, from January 2026 to the repo merge (December 19, 
 - **Revenue, not profit.** Without cost data, a high-spend customer isn’t necessarily a profitable one.
 - **No proof of impact yet.** The memo’s offers are hypotheses until a 60-day holdout test runs.
 - **The AI summary sees only counts.** It can’t see averages or recency, so its advice is generic compared with the memo.
-- **No automated tests** check that segments sum to 5,878 customers and £17,374,804.27, though I verified this by hand.
+- **Cancelled orders still count as orders.** The data doesn’t link a cancellation to the order it cancels, so a fully cancelled order adds no spend but still counts toward Frequency and Recency.
 
 ### What I learned
 
-1. **A model can be technically correct and still mislead.** v1’s code had no bugs; the summed score simply answered the wrong question. A label is only as good as the action it implies.
+1. **A model can run cleanly and still mislead.** v1’s summed score answered the wrong question, and nothing in the output said so. A label is only as good as the action it implies.
 2. **Check results against the business meaning, not just the math.** “At Risk” customers who bought last week were a sign the logic was off. Checking averages per segment, such as days since last purchase, catches this fast.
-3. **Keep the version that was wrong, and explain why it changed.** Showing v1 next to v2, with the 3,033 customers that moved, is stronger evidence of skill than showing v2 alone.
+3. **Keep the version that was wrong, and explain why it changed.** Showing v1 next to v2, with the 2,946 customers whose label differs, is stronger evidence of skill than showing v2 alone.
 4. **Separate analysis from presentation.** Scoring once into a results file kept the dashboard fast, cheap to host and easy to change.
 5. **Every public claim must trace to the repo.** Units (line items, not transactions), currency (£, not $) and tools (only what’s committed) were each corrected because of this rule.
-6. **Keep AI on a short leash.** Claude gets aggregate counts only, its output is labeled a drafting aid, and the rules, not the model, decide segments.
+6. **Trace one extreme customer back to the raw rows.** My headline example was the second-largest error in the data. Looking up that one customer’s transactions would have exposed the cancellation bug on day one.
+7. **Keep AI on a short leash.** Claude gets aggregate counts only, its output is labeled a drafting aid, and the rules, not the model, decide segments.
 
 ### Next steps
 
 - [ ] Archive the original `Customer-Purchase-Behavior-Analysis` repo now that it points here.
 - [ ] Send the AI richer inputs (average spend, recency and orders per segment) so its advice matches the memo.
-- [ ] Add a small pytest suite: segment counts sum to 5,878, revenue sums to £17,374,804.27, every customer gets exactly one segment.
 - [ ] Add the v1 versus v2 comparison table to the dashboard as its own page.
 
 ## What the project led to
 
 This project helped me land an incoming internship as a **Finance Intern on KaMin's Financial Planning & Analysis team** (January to April 2027), a role built around KPIs and metrics. I haven't formally presented it, but I bring it up in interviews whenever segmentation or metrics come up.
 
-- **In the KaMin interview,** I used it in my "tell me about yourself" answer: the segmentation dashboard and the finding that the top 20% of customers drive 77.2% of revenue. I also talked about my Spotify listening dashboard and my Money Agent budgeting app.
-- **Feedback:** other recruiters and mentors didn't give much specific feedback on the project. The KaMin interview was the one conversation where it got real engagement: the interviewers showed interest in the 77.2% revenue concentration finding and the change from five customer groups to ten.
+- **In the KaMin interview,** I used it in my "tell me about yourself" answer: the segmentation dashboard and the finding that the top 20% of customers drive over three-quarters of revenue. I also talked about my Spotify listening dashboard and my Money Agent budgeting app.
+- **Feedback:** other recruiters and mentors didn't give much specific feedback on the project. The KaMin interview was the one conversation where it got real engagement: the interviewers showed interest in the revenue concentration finding and the change from five customer groups to ten.
 - **What I took from it:** the scope of this project, from cleaning a million rows to turning segments into a decision memo, gave me concrete examples of KPI and segmentation work to talk through in interviews.
